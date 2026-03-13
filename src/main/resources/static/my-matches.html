@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的拼房 - 酒店拼房</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/my-matches.css">
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <main class="main-content">
+        <div class="matches-container">
+            <div class="page-header">
+                <h1>我的拼房</h1>
+                <p>管理您的拼房请求和匹配记录</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="requests">我的请求</button>
+                <button class="tab-btn" data-tab="received">收到的请求</button>
+                <button class="tab-btn" data-tab="matched">已匹配</button>
+            </div>
+
+            <!-- 我的请求 -->
+            <div class="tab-content active" id="requests">
+                <div class="section-header">
+                    <h2>我发布的拼房请求</h2>
+                    <button class="btn btn-primary" onclick="showCreateRequestModal()">
+                        + 发布新请求
+                    </button>
+                </div>
+                <div class="requests-list" id="myRequestsList">
+                    <!-- 请求列表将通过JS动态渲染 -->
+                </div>
+            </div>
+
+            <!-- 收到的请求 -->
+            <div class="tab-content" id="received">
+                <div class="section-header">
+                    <h2>收到的拼房请求</h2>
+                </div>
+                <div class="requests-list" id="receivedRequestsList">
+                    <!-- 请求列表将通过JS动态渲染 -->
+                </div>
+            </div>
+
+            <!-- 已匹配 -->
+            <div class="tab-content" id="matched">
+                <div class="section-header">
+                    <h2>已匹配的拼房</h2>
+                </div>
+                <div class="matched-list" id="matchedList">
+                    <!-- 匹配列表将通过JS动态渲染 -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 发布请求模态框 -->
+    <div class="modal-overlay" id="createRequestModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>发布拼房请求</h3>
+                <button class="modal-close" onclick="hideCreateRequestModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="createRequestForm">
+                    <div class="form-group">
+                        <label class="form-label">选择酒店</label>
+                        <select class="form-control form-select" name="hotelId" id="hotelSelect" required>
+                            <option value="">请选择酒店</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">选择房间</label>
+                        <select class="form-control form-select" name="roomId" id="roomSelect" required>
+                            <option value="">请先选择酒店</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">入住日期</label>
+                            <input type="date" class="form-control" name="checkInDate" id="checkInDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">退房日期</label>
+                            <input type="date" class="form-control" name="checkOutDate" id="checkOutDate" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">性别要求</label>
+                        <select class="form-control form-select" name="genderRequirement">
+                            <option value="">不限</option>
+                            <option value="M">男</option>
+                            <option value="F">女</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">备注信息</label>
+                        <textarea class="form-control" name="remark" rows="3" placeholder="请输入备注信息（选填）"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="hideCreateRequestModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitCreateRequest()">发布</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer"></div>
+
+    <script src="js/common.js"></script>
+    <script>
+        if (!Utils.checkLogin()) {
+            throw new Error('Not logged in');
+        }
+
+        async function loadMyRequests() {
+            const container = document.getElementById('myRequestsList');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const result = await Api.match.getRecommendations({ page: 1, size: 10 });
+                
+                if (result.code === 200 && result.data && result.data.records) {
+                    const requests = result.data.records;
+                    
+                    if (requests.length === 0) {
+                        container.innerHTML = `
+                            <div class="empty-state">
+                                <div class="empty-icon">📝</div>
+                                <p>暂无拼房请求</p>
+                                <button class="btn btn-primary" onclick="showCreateRequestModal()">发布新请求</button>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    container.innerHTML = requests.map(req => `
+                        <div class="request-card">
+                            <div class="request-header">
+                                <h3>${req.hotelName || '酒店'}</h3>
+                                <span class="status-badge ${getStatusClass(req.status)}">${getStatusText(req.status)}</span>
+                            </div>
+                            <div class="request-body">
+                                <div class="info-row">
+                                    <span class="label">房间类型：</span>
+                                    <span>${req.roomType || '标准间'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="label">入住日期：</span>
+                                    <span>${Utils.formatDate(req.checkInDate)} - ${Utils.formatDate(req.checkOutDate)}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="label">性别要求：</span>
+                                    <span>${getGenderText(req.genderRequirement)}</span>
+                                </div>
+                            </div>
+                            <div class="request-footer">
+                                <span class="time">${Utils.formatDateTime(req.createTime)}</span>
+                                <div class="actions">
+                                    <button class="btn btn-sm btn-secondary" onclick="viewRequestDetail(${req.requestId})">查看详情</button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">📝</div>
+                            <p>暂无拼房请求</p>
+                            <button class="btn btn-primary" onclick="showCreateRequestModal()">发布新请求</button>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('加载请求失败:', error);
+                container.innerHTML = '<div class="error-state">加载失败，请稍后重试</div>';
+            }
+        }
+
+        async function loadReceivedRequests() {
+            const container = document.getElementById('receivedRequestsList');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const result = await Api.match.getReceived();
+                
+                if (result.code === 200 && result.data) {
+                    const requests = result.data;
+                    
+                    if (requests.length === 0) {
+                        container.innerHTML = `
+                            <div class="empty-state">
+                                <div class="empty-icon">📬</div>
+                                <p>暂无收到的请求</p>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    container.innerHTML = requests.map(req => `
+                        <div class="request-card">
+                            <div class="request-header">
+                                <h3>${req.hotelName || '酒店'}</h3>
+                                <span class="status-badge pending">待处理</span>
+                            </div>
+                            <div class="request-body">
+                                <div class="info-row">
+                                    <span class="label">申请人：</span>
+                                    <span>${req.username || '用户'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="label">房间类型：</span>
+                                    <span>${req.roomType || '标准间'}</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="label">入住日期：</span>
+                                    <span>${Utils.formatDate(req.checkInDate)} - ${Utils.formatDate(req.checkOutDate)}</span>
+                                </div>
+                            </div>
+                            <div class="request-footer">
+                                <span class="time">${Utils.formatDateTime(req.createTime)}</span>
+                                <div class="actions">
+                                    <button class="btn btn-sm btn-success" onclick="acceptRequest(${req.matchId})">接受</button>
+                                    <button class="btn btn-sm btn-danger" onclick="rejectRequest(${req.matchId})">拒绝</button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">📬</div>
+                            <p>暂无收到的请求</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('加载请求失败:', error);
+                container.innerHTML = '<div class="error-state">加载失败，请稍后重试</div>';
+            }
+        }
+
+        async function loadMatchedRequests() {
+            const container = document.getElementById('matchedList');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            container.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-icon">🎉</div>
+                    <p>暂无匹配记录</p>
+                </div>
+            `;
+        }
+
+        function getStatusClass(status) {
+            const classes = {
+                0: 'pending',
+                1: 'matched',
+                2: 'completed',
+                3: 'cancelled'
+            };
+            return classes[status] || 'pending';
+        }
+
+        function getStatusText(status) {
+            const texts = {
+                0: '待匹配',
+                1: '已匹配',
+                2: '已完成',
+                3: '已取消'
+            };
+            return texts[status] || '待匹配';
+        }
+
+        function getGenderText(gender) {
+            if (!gender) return '不限';
+            return gender === 'M' ? '男' : '女';
+        }
+
+        async function showCreateRequestModal() {
+            const modal = document.getElementById('createRequestModal');
+            modal.classList.add('active');
+            
+            try {
+                const result = await Api.hotel.getList({ page: 1, size: 100 });
+                if (result.code === 200) {
+                    const hotels = result.data.records;
+                    const select = document.getElementById('hotelSelect');
+                    select.innerHTML = '<option value="">请选择酒店</option>' +
+                        hotels.map(h => `<option value="${h.hotelId}">${h.hotelName} - ${h.city}</option>`).join('');
+                }
+            } catch (error) {
+                console.error('加载酒店失败:', error);
+            }
+            
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const dayAfter = new Date();
+            dayAfter.setDate(dayAfter.getDate() + 2);
+            
+            document.getElementById('checkInDate').value = tomorrow.toISOString().split('T')[0];
+            document.getElementById('checkOutDate').value = dayAfter.toISOString().split('T')[0];
+        }
+
+        function hideCreateRequestModal() {
+            const modal = document.getElementById('createRequestModal');
+            modal.classList.remove('active');
+        }
+
+        document.getElementById('hotelSelect').addEventListener('change', async function() {
+            const hotelId = this.value;
+            const roomSelect = document.getElementById('roomSelect');
+            
+            if (!hotelId) {
+                roomSelect.innerHTML = '<option value="">请先选择酒店</option>';
+                return;
+            }
+            
+            try {
+                const result = await Api.hotel.getById(hotelId);
+                if (result.code === 200 && result.data.rooms) {
+                    roomSelect.innerHTML = '<option value="">请选择房间</option>' +
+                        result.data.rooms.map(r => `<option value="${r.roomId}">${r.roomType} - ¥${r.price}/晚</option>`).join('');
+                }
+            } catch (error) {
+                console.error('加载房间失败:', error);
+            }
+        });
+
+        async function submitCreateRequest() {
+            const form = document.getElementById('createRequestForm');
+            const formData = new FormData(form);
+            
+            const data = {
+                hotelId: parseInt(formData.get('hotelId')),
+                roomId: parseInt(formData.get('roomId')),
+                checkInDate: formData.get('checkInDate'),
+                checkOutDate: formData.get('checkOutDate'),
+                genderRequirement: formData.get('genderRequirement') || null,
+                remark: formData.get('remark') || null
+            };
+            
+            if (!data.hotelId || !data.roomId || !data.checkInDate || !data.checkOutDate) {
+                Utils.showMessage('请填写完整信息', 'warning');
+                return;
+            }
+            
+            try {
+                const result = await Api.match.createRequest(data);
+                
+                if (result.code === 200) {
+                    Utils.showMessage('发布成功', 'success');
+                    hideCreateRequestModal();
+                    loadMyRequests();
+                } else {
+                    Utils.showMessage(result.message || '发布失败', 'error');
+                }
+            } catch (error) {
+                console.error('发布失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        async function acceptRequest(matchId) {
+            try {
+                const result = await Api.match.updateStatus(matchId, { status: 1 });
+                
+                if (result.code === 200) {
+                    Utils.showMessage('已接受请求', 'success');
+                    loadReceivedRequests();
+                } else {
+                    Utils.showMessage(result.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                console.error('操作失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        async function rejectRequest(matchId) {
+            try {
+                const result = await Api.match.updateStatus(matchId, { status: 3 });
+                
+                if (result.code === 200) {
+                    Utils.showMessage('已拒绝请求', 'success');
+                    loadReceivedRequests();
+                } else {
+                    Utils.showMessage(result.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                console.error('操作失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        function viewRequestDetail(requestId) {
+            Utils.showMessage('详情功能开发中', 'info');
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const tabId = this.getAttribute('data-tab');
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMyRequests();
+            loadReceivedRequests();
+            loadMatchedRequests();
+        });
+    </script>
+</body>
+</html>

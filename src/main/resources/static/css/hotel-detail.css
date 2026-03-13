@@ -1,0 +1,343 @@
+/* =====================================================
+   酒店详情页样式
+   ===================================================== */
+
+.hotel-detail-page {
+    padding-top: 70px;
+    background: var(--background-color);
+}
+
+/* 酒店头部信息 */
+.hotel-header {
+    background: white;
+    padding: 30px 5%;
+    box-shadow: var(--shadow-sm);
+}
+
+.hotel-header-content {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 30px;
+}
+
+.hotel-info h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.hotel-info .location {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    margin-bottom: 15px;
+}
+
+.hotel-info .rating {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hotel-info .rating-score {
+    background: var(--primary-color);
+    color: white;
+    padding: 8px 15px;
+    border-radius: var(--radius-md);
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.hotel-info .rating-text {
+    color: var(--text-secondary);
+}
+
+.hotel-actions {
+    display: flex;
+    gap: 15px;
+}
+
+/* 酒店图片相册 */
+.hotel-gallery {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 0 5%;
+}
+
+.gallery-main {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 15px;
+}
+
+.gallery-main img {
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.gallery-main img:hover {
+    transform: scale(1.02);
+}
+
+.gallery-thumbs {
+    display: grid;
+    grid-template-rows: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.gallery-thumbs img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: var(--radius-lg);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.gallery-thumbs img:hover {
+    transform: scale(1.05);
+}
+
+/* 酒店设施 */
+.hotel-facilities {
+    background: white;
+    padding: 30px 5%;
+    margin-top: 30px;
+}
+
+.facilities-content {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.facilities-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+.facilities-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.facility-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: var(--background-color);
+    border-radius: var(--radius-md);
+    font-size: 0.95rem;
+}
+
+.facility-item svg {
+    color: var(--primary-color);
+}
+
+/* 房间列表 */
+.rooms-section {
+    max-width: 1200px;
+    margin: 30px auto;
+    padding: 0 5%;
+}
+
+.rooms-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+.rooms-table {
+    background: white;
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.rooms-table table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.rooms-table th,
+.rooms-table td {
+    padding: 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.rooms-table th {
+    background: var(--background-color);
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    text-transform: uppercase;
+}
+
+.rooms-table tr:last-child td {
+    border-bottom: none;
+}
+
+.rooms-table tr:hover {
+    background: rgba(37, 99, 235, 0.02);
+}
+
+.room-type {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.room-desc {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-top: 5px;
+}
+
+.room-price {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--primary-color);
+}
+
+.room-price span {
+    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.room-status {
+    display: inline-flex;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.room-status.available {
+    background: rgba(34, 197, 94, 0.1);
+    color: var(--success-color);
+}
+
+.room-status.full {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger-color);
+}
+
+/* 拼房模态框 */
+.match-modal .modal {
+    max-width: 550px;
+}
+
+.match-modal .room-info {
+    background: var(--background-color);
+    padding: 20px;
+    border-radius: var(--radius-lg);
+    margin-bottom: 20px;
+}
+
+.match-modal .room-info h4 {
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+}
+
+.match-modal .room-info p {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.match-modal .date-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.match-modal .gender-options {
+    display: flex;
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.match-modal .gender-option {
+    flex: 1;
+    padding: 15px;
+    border: 2px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.match-modal .gender-option:hover {
+    border-color: var(--primary-color);
+}
+
+.match-modal .gender-option.active {
+    border-color: var(--primary-color);
+    background: rgba(37, 99, 235, 0.05);
+}
+
+.match-modal .gender-option input {
+    display: none;
+}
+
+.match-modal .gender-option .icon {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+}
+
+.match-modal .gender-option .label {
+    font-weight: 500;
+}
+
+/* 响应式 */
+@media (max-width: 992px) {
+    .gallery-main {
+        grid-template-columns: 1fr;
+    }
+
+    .gallery-thumbs {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: 1fr;
+    }
+
+    .gallery-main img,
+    .gallery-thumbs img {
+        height: 250px;
+    }
+}
+
+@media (max-width: 768px) {
+    .hotel-header-content {
+        flex-direction: column;
+    }
+
+    .hotel-actions {
+        width: 100%;
+    }
+
+    .hotel-actions .btn {
+        flex: 1;
+    }
+
+    .rooms-table {
+        overflow-x: auto;
+    }
+
+    .rooms-table table {
+        min-width: 600px;
+    }
+
+    .match-modal .date-inputs {
+        grid-template-columns: 1fr;
+    }
+}

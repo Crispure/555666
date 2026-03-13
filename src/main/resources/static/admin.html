@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - 酒店拼房</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <main class="main-content">
+        <div class="admin-container">
+            <div class="admin-sidebar">
+                <div class="admin-menu">
+                    <a href="#dashboard" class="menu-item active" data-tab="dashboard">
+                        <span>📊</span>
+                        <span>数据概览</span>
+                    </a>
+                    <a href="#users" class="menu-item" data-tab="users">
+                        <span>👥</span>
+                        <span>用户管理</span>
+                    </a>
+                    <a href="#hotels" class="menu-item" data-tab="hotels">
+                        <span>🏨</span>
+                        <span>酒店管理</span>
+                    </a>
+                    <a href="#rooms" class="menu-item" data-tab="rooms">
+                        <span>🛏️</span>
+                        <span>房间管理</span>
+                    </a>
+                    <a href="#orders" class="menu-item" data-tab="orders">
+                        <span>📋</span>
+                        <span>订单管理</span>
+                    </a>
+                    <a href="#posts" class="menu-item" data-tab="posts">
+                        <span>📝</span>
+                        <span>拼房管理</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="admin-content">
+                <!-- 数据概览 -->
+                <div class="tab-content active" id="dashboard">
+                    <h2 class="content-title">数据概览</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">👥</div>
+                            <div class="stat-info">
+                                <h3 id="totalUsers">0</h3>
+                                <p>注册用户</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🏨</div>
+                            <div class="stat-info">
+                                <h3 id="totalHotels">0</h3>
+                                <p>合作酒店</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">📋</div>
+                            <div class="stat-info">
+                                <h3 id="totalOrders">0</h3>
+                                <p>订单总数</p>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">📝</div>
+                            <div class="stat-info">
+                                <h3 id="totalPosts">0</h3>
+                                <p>拼房帖子</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户管理 -->
+                <div class="tab-content" id="users">
+                    <h2 class="content-title">用户管理</h2>
+                    <div class="filter-bar">
+                        <input type="text" id="userSearch" class="form-control" placeholder="搜索用户名或手机号...">
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>用户名</th>
+                                    <th>手机号</th>
+                                    <th>邮箱</th>
+                                    <th>角色</th>
+                                    <th>状态</th>
+                                    <th>注册时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 酒店管理 -->
+                <div class="tab-content" id="hotels">
+                    <h2 class="content-title">酒店管理</h2>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>酒店名称</th>
+                                    <th>城市</th>
+                                    <th>地址</th>
+                                    <th>星级</th>
+                                    <th>电话</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hotelsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-container" id="hotelsPagination"></div>
+                    <div class="section-footer">
+                        <button class="btn btn-primary" onclick="showHotelModal()">+ 添加酒店</button>
+                    </div>
+                </div>
+
+                <!-- 房间管理 -->
+                <div class="tab-content" id="rooms">
+                    <h2 class="content-title">房间管理</h2>
+                    <div class="filter-bar">
+                        <select id="roomHotelFilter" class="form-control">
+                            <option value="">全部酒店</option>
+                        </select>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>所属酒店</th>
+                                    <th>房间类型</th>
+                                    <th>价格</th>
+                                    <th>最大人数</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roomsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-container" id="roomsPagination"></div>
+                    <div class="section-footer">
+                        <button class="btn btn-primary" onclick="showRoomModal()">+ 添加房间</button>
+                    </div>
+                </div>
+
+                <!-- 订单管理 -->
+                <div class="tab-content" id="orders">
+                    <h2 class="content-title">订单管理</h2>
+                    <div class="filter-bar">
+                        <select id="orderStatusFilter" class="form-control">
+                            <option value="">全部状态</option>
+                            <option value="0">待支付</option>
+                            <option value="1">已支付</option>
+                            <option value="2">已完成</option>
+                            <option value="3">已取消</option>
+                        </select>
+                    </div>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>用户</th>
+                                    <th>酒店/房间</th>
+                                    <th>入住日期</th>
+                                    <th>退房日期</th>
+                                    <th>总价</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ordersTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-container" id="ordersPagination"></div>
+                </div>
+
+                <!-- 拼房管理 -->
+                <div class="tab-content" id="posts">
+                    <h2 class="content-title">拼房帖子管理</h2>
+                    <div class="table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>发布者</th>
+                                    <th>标题</th>
+                                    <th>关联酒店</th>
+                                    <th>浏览/点赞/评论</th>
+                                    <th>状态</th>
+                                    <th>发布时间</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="postsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-container" id="postsPagination"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 酒店模态框 -->
+    <div class="modal-overlay" id="hotelModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="hotelModalTitle">添加酒店</h3>
+                <button class="modal-close" onclick="closeHotelModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="hotelForm">
+                    <input type="hidden" id="hotelId">
+                    <div class="form-group">
+                        <label class="form-label">酒店名称 *</label>
+                        <input type="text" class="form-control" id="hotelName" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">城市 *</label>
+                            <input type="text" class="form-control" id="hotelCity" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">星级 *</label>
+                            <select class="form-control" id="hotelStar" required>
+                                <option value="1">1星</option>
+                                <option value="2">2星</option>
+                                <option value="3">3星</option>
+                                <option value="4">4星</option>
+                                <option value="5">5星</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">地址 *</label>
+                        <input type="text" class="form-control" id="hotelAddress" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">联系电话</label>
+                        <input type="text" class="form-control" id="hotelPhone">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">酒店描述</label>
+                        <textarea class="form-control" id="hotelDescription" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeHotelModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveHotel()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 房间模态框 -->
+    <div class="modal-overlay" id="roomModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="roomModalTitle">添加房间</h3>
+                <button class="modal-close" onclick="closeRoomModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="roomForm">
+                    <input type="hidden" id="roomId">
+                    <div class="form-group">
+                        <label class="form-label">所属酒店 *</label>
+                        <select class="form-control" id="roomHotelId" required></select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">房间类型 *</label>
+                        <input type="text" class="form-control" id="roomType" placeholder="如：标准间、大床房" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">价格 *</label>
+                            <input type="number" class="form-control" id="roomPrice" min="0" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">最大人数 *</label>
+                            <input type="number" class="form-control" id="roomOccupancy" min="1" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">状态</label>
+                        <select class="form-control" id="roomStatus">
+                            <option value="1">可用</option>
+                            <option value="0">不可用</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeRoomModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveRoom()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer"></div>
+
+    <script src="js/common.js"></script>
+    <script>
+        let currentUser = null;
+        let hotelsCache = [];
+        
+        // 分页状态
+        const paginationState = {
+            hotels: { current: 1, size: 10, total: 0 },
+            rooms: { current: 1, size: 10, total: 0 },
+            orders: { current: 1, size: 10, total: 0 },
+            posts: { current: 1, size: 10, total: 0 }
+        };
+
+        // 生成分页HTML
+        function renderPagination(containerId, currentPage, totalPages, onPageChange) {
+            const container = document.getElementById(containerId);
+            if (!container || totalPages <= 1) {
+                if (container) container.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            
+            // 上一页按钮
+            html += `<button class="pagination-btn" onclick="${onPageChange}(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>上一页</button>`;
+            
+            // 页码按钮
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+            
+            if (startPage > 1) {
+                html += `<button class="pagination-btn" onclick="${onPageChange}(1)">1</button>`;
+                if (startPage > 2) {
+                    html += `<span class="pagination-info">...</span>`;
+                }
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="${onPageChange}(${i})">${i}</button>`;
+            }
+            
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    html += `<span class="pagination-info">...</span>`;
+                }
+                html += `<button class="pagination-btn" onclick="${onPageChange}(${totalPages})">${totalPages}</button>`;
+            }
+            
+            // 下一页按钮
+            html += `<button class="pagination-btn" onclick="${onPageChange}(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>下一页</button>`;
+            
+            // 页码信息
+            html += `<span class="pagination-info">共 ${totalPages} 页</span>`;
+            
+            container.innerHTML = html;
+        }
+
+        async function checkAdmin() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                Utils.showMessage('请先登录', 'error');
+                setTimeout(() => window.location.href = 'login.html', 1500);
+                return false;
+            }
+            
+            try {
+                const result = await Api.admin.check();
+                if (result.code !== 200) {
+                    Utils.showMessage('无权访问管理后台', 'error');
+                    setTimeout(() => window.location.href = 'index.html', 1500);
+                    return false;
+                }
+                return true;
+            } catch (error) {
+                Utils.showMessage('权限验证失败', 'error');
+                setTimeout(() => window.location.href = 'index.html', 1500);
+                return false;
+            }
+        }
+
+        async function loadDashboard() {
+            try {
+                const [usersResult, hotelsResult, ordersResult, postsResult] = await Promise.all([
+                    Api.admin.getUserList(),
+                    Api.admin.getHotelList(),
+                    Api.admin.getOrderList({ current: 1, size: 1 }),
+                    Api.admin.getPostList({ current: 1, size: 1 })
+                ]);
+                
+                document.getElementById('totalUsers').textContent = 
+                    usersResult.code === 200 && usersResult.data ? usersResult.data.length : 0;
+                document.getElementById('totalHotels').textContent = 
+                    hotelsResult.code === 200 && hotelsResult.data ? hotelsResult.data.length : 0;
+                document.getElementById('totalOrders').textContent = 
+                    ordersResult.code === 200 && ordersResult.data ? ordersResult.data.total : 0;
+                document.getElementById('totalPosts').textContent = 
+                    postsResult.code === 200 && postsResult.data ? postsResult.data.total : 0;
+            } catch (error) {
+                console.error('加载数据失败:', error);
+            }
+        }
+
+        async function loadUsers() {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = '<tr><td colspan="8" class="loading">加载中...</td></tr>';
+            
+            try {
+                const result = await Api.admin.getUserList();
+                
+                if (result.code === 200 && result.data) {
+                    const users = result.data;
+                    
+                    if (users.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="empty-message">暂无用户数据</td></tr>';
+                        return;
+                    }
+                    
+                    tbody.innerHTML = users.map(user => `
+                        <tr>
+                            <td>${user.userId}</td>
+                            <td>${user.username}</td>
+                            <td>${user.phone || '-'}</td>
+                            <td>${user.email || '-'}</td>
+                            <td>${user.role === 1 ? '<span class="badge badge-primary">管理员</span>' : '<span class="badge">普通用户</span>'}</td>
+                            <td>${user.status === 1 ? '<span class="badge badge-success">正常</span>' : '<span class="badge badge-danger">禁用</span>'}</td>
+                            <td>${user.createTime || '-'}</td>
+                            <td>
+                                ${user.role !== 1 ? `
+                                    ${user.status === 1 
+                                        ? `<button class="btn btn-sm btn-warning" onclick="toggleUserStatus(${user.userId}, 0)">禁用</button>`
+                                        : `<button class="btn btn-sm btn-success" onclick="toggleUserStatus(${user.userId}, 1)">启用</button>`
+                                    }
+                                ` : '<span class="text-muted">-</span>'}
+                            </td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+                }
+            } catch (error) {
+                console.error('加载用户失败:', error);
+                tbody.innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+            }
+        }
+
+        async function toggleUserStatus(userId, status) {
+            if (!confirm(status === 0 ? '确定要禁用该用户吗？' : '确定要启用该用户吗？')) return;
+            
+            try {
+                const result = await Api.admin.updateUserStatus(userId, status);
+                if (result.code === 200) {
+                    Utils.showMessage(status === 0 ? '用户已禁用' : '用户已启用', 'success');
+                    loadUsers();
+                } else {
+                    Utils.showMessage(result.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                Utils.showMessage('操作失败', 'error');
+            }
+        }
+
+        async function loadHotels(page = 1) {
+            paginationState.hotels.current = page;
+            const tbody = document.getElementById('hotelsTableBody');
+            tbody.innerHTML = '<tr><td colspan="7" class="loading">加载中...</td></tr>';
+            
+            try {
+                const result = await Api.admin.getHotelList();
+                
+                if (result.code === 200 && result.data) {
+                    const allHotels = result.data;
+                    hotelsCache = allHotels;
+                    paginationState.hotels.total = allHotels.length;
+                    
+                    // 客户端分页
+                    const startIndex = (page - 1) * paginationState.hotels.size;
+                    const endIndex = startIndex + paginationState.hotels.size;
+                    const hotels = allHotels.slice(startIndex, endIndex);
+                    
+                    if (allHotels.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="7" class="empty-message">暂无酒店数据</td></tr>';
+                        return;
+                    }
+                    
+                    tbody.innerHTML = hotels.map(hotel => `
+                        <tr>
+                            <td>${hotel.hotelId}</td>
+                            <td>${hotel.hotelName}</td>
+                            <td>${hotel.city}</td>
+                            <td>${hotel.address}</td>
+                            <td>${'⭐'.repeat(hotel.starLevel || 1)}</td>
+                            <td>${hotel.phone || '-'}</td>
+                            <td>
+                                <button class="btn btn-sm btn-secondary" onclick="editHotel(${hotel.hotelId})">编辑</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteHotel(${hotel.hotelId})">删除</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                    
+                    // 渲染分页
+                    const totalPages = Math.ceil(allHotels.length / paginationState.hotels.size);
+                    renderPagination('hotelsPagination', page, totalPages, 'loadHotels');
+                    
+                    updateHotelSelects();
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7" class="error-message">加载失败</td></tr>';
+                }
+            } catch (error) {
+                console.error('加载酒店失败:', error);
+                tbody.innerHTML = '<tr><td colspan="7" class="error-message">加载失败</td></tr>';
+            }
+        }
+
+        function updateHotelSelects() {
+            const selects = ['roomHotelId', 'roomHotelFilter'];
+            selects.forEach(id => {
+                const select = document.getElementById(id);
+                if (select) {
+                    const currentValue = select.value;
+                    select.innerHTML = '<option value="">全部酒店</option>' + 
+                        hotelsCache.map(h => `<option value="${h.hotelId}">${h.hotelName}</option>`).join('');
+                    select.value = currentValue;
+                }
+            });
+        }
+
+        function showHotelModal(hotel = null) {
+            document.getElementById('hotelModalTitle').textContent = hotel ? '编辑酒店' : '添加酒店';
+            document.getElementById('hotelId').value = hotel ? hotel.hotelId : '';
+            document.getElementById('hotelName').value = hotel ? hotel.hotelName : '';
+            document.getElementById('hotelCity').value = hotel ? hotel.city : '';
+            document.getElementById('hotelStar').value = hotel ? hotel.starLevel : 3;
+            document.getElementById('hotelAddress').value = hotel ? hotel.address : '';
+            document.getElementById('hotelPhone').value = hotel ? hotel.phone || '' : '';
+            document.getElementById('hotelDescription').value = hotel ? hotel.description || '' : '';
+            document.getElementById('hotelModal').classList.add('active');
+        }
+
+        function closeHotelModal() {
+            document.getElementById('hotelModal').classList.remove('active');
+        }
+
+        function editHotel(hotelId) {
+            const hotel = hotelsCache.find(h => h.hotelId === hotelId);
+            if (hotel) showHotelModal(hotel);
+        }
+
+        async function saveHotel() {
+            const id = document.getElementById('hotelId').value;
+            const data = {
+                hotelName: document.getElementById('hotelName').value,
+                city: document.getElementById('hotelCity').value,
+                starLevel: parseInt(document.getElementById('hotelStar').value),
+                address: document.getElementById('hotelAddress').value,
+                phone: document.getElementById('hotelPhone').value,
+                description: document.getElementById('hotelDescription').value
+            };
+            
+            if (!data.hotelName || !data.city || !data.address) {
+                Utils.showMessage('请填写必填项', 'warning');
+                return;
+            }
+            
+            try {
+                const result = id 
+                    ? await Api.admin.updateHotel(id, data)
+                    : await Api.admin.addHotel(data);
+                    
+                if (result.code === 200) {
+                    Utils.showMessage(id ? '酒店已更新' : '酒店已添加', 'success');
+                    closeHotelModal();
+                    loadHotels();
+                } else {
+                    Utils.showMessage(result.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                Utils.showMessage('操作失败', 'error');
+            }
+        }
+
+        async function deleteHotel(hotelId) {
+            if (!confirm('确定要删除该酒店吗？相关房间也会被删除。')) return;
+            
+            try {
+                const result = await Api.admin.deleteHotel(hotelId);
+                if (result.code === 200) {
+                    Utils.showMessage('酒店已删除', 'success');
+                    loadHotels();
+                } else {
+                    Utils.showMessage(result.message || '删除失败', 'error');
+                }
+            } catch (error) {
+                Utils.showMessage('删除失败', 'error');
+            }
+        }
+
+        async function loadRooms(page = 1) {
+            paginationState.rooms.current = page;
+            const tbody = document.getElementById('roomsTableBody');
+            tbody.innerHTML = '<tr><td colspan="7" class="loading">加载中...</td></tr>';
+            
+            const hotelId = document.getElementById('roomHotelFilter').value;
+            
+            try {
+                const result = await Api.admin.getRoomList(hotelId ? { hotelId } : {});
+                
+                if (result.code === 200 && result.data) {
+                    const allRooms = result.data;
+                    roomsCache = allRooms;
+                    paginationState.rooms.total = allRooms.length;
+                    
+                    // 客户端分页
+                    const startIndex = (page - 1) * paginationState.rooms.size;
+                    const endIndex = startIndex + paginationState.rooms.size;
+                    const rooms = allRooms.slice(startIndex, endIndex);
+                    
+                    if (allRooms.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="7" class="empty-message">暂无房间数据</td></tr>';
+                        document.getElementById('roomsPagination').innerHTML = '';
+                        return;
+                    }
+                    
+                    tbody.innerHTML = rooms.map(room => {
+                        const hotel = hotelsCache.find(h => h.hotelId === room.hotelId);
+                        return `
+                            <tr>
+                                <td>${room.roomId}</td>
+                                <td>${hotel ? hotel.hotelName : '-'}</td>
+                                <td>${room.roomType}</td>
+                                <td>¥${room.price}</td>
+                                <td>${room.maxOccupancy}人</td>
+                                <td>${room.status === 1 ? '<span class="badge badge-success">可用</span>' : '<span class="badge badge-danger">不可用</span>'}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-secondary" onclick="editRoom(${room.roomId})">编辑</button>
+                                    <button class="btn btn-sm btn-danger" onclick="deleteRoom(${room.roomId})">删除</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                    
+                    // 渲染分页
+                    const totalPages = Math.ceil(allRooms.length / paginationState.rooms.size);
+                    renderPagination('roomsPagination', page, totalPages, 'loadRooms');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7" class="error-message">加载失败</td></tr>';
+                }
+            } catch (error) {
+                console.error('加载房间失败:', error);
+                tbody.innerHTML = '<tr><td colspan="7" class="error-message">加载失败</td></tr>';
+            }
+        }
+
+        let roomsCache = [];
+        
+        function showRoomModal(room = null) {
+            document.getElementById('roomModalTitle').textContent = room ? '编辑房间' : '添加房间';
+            document.getElementById('roomId').value = room ? room.roomId : '';
+            document.getElementById('roomHotelId').value = room ? room.hotelId : '';
+            document.getElementById('roomType').value = room ? room.roomType : '';
+            document.getElementById('roomPrice').value = room ? room.price : '';
+            document.getElementById('roomOccupancy').value = room ? room.maxOccupancy : '';
+            document.getElementById('roomStatus').value = room ? room.status : 1;
+            document.getElementById('roomModal').classList.add('active');
+        }
+
+        function closeRoomModal() {
+            document.getElementById('roomModal').classList.remove('active');
+        }
+
+        function editRoom(roomId) {
+            const room = roomsCache.find(r => r.roomId === roomId);
+            if (room) showRoomModal(room);
+        }
+
+        async function saveRoom() {
+            const id = document.getElementById('roomId').value;
+            const data = {
+                hotelId: parseInt(document.getElementById('roomHotelId').value),
+                roomType: document.getElementById('roomType').value,
+                price: parseFloat(document.getElementById('roomPrice').value),
+                maxOccupancy: parseInt(document.getElementById('roomOccupancy').value),
+                status: parseInt(document.getElementById('roomStatus').value)
+            };
+            
+            if (!data.hotelId || !data.roomType || !data.price || !data.maxOccupancy) {
+                Utils.showMessage('请填写必填项', 'warning');
+                return;
+            }
+            
+            try {
+                const result = id 
+                    ? await Api.admin.updateRoom(id, data)
+                    : await Api.admin.addRoom(data);
+                    
+                if (result.code === 200) {
+                    Utils.showMessage(id ? '房间已更新' : '房间已添加', 'success');
+                    closeRoomModal();
+                    loadRooms();
+                } else {
+                    Utils.showMessage(result.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                Utils.showMessage('操作失败', 'error');
+            }
+        }
+
+        async function deleteRoom(roomId) {
+            if (!confirm('确定要删除该房间吗？')) return;
+            
+            try {
+                const result = await Api.admin.deleteRoom(roomId);
+                if (result.code === 200) {
+                    Utils.showMessage('房间已删除', 'success');
+                    loadRooms();
+                } else {
+                    Utils.showMessage(result.message || '删除失败', 'error');
+                }
+            } catch (error) {
+                Utils.showMessage('删除失败', 'error');
+            }
+        }
+
+        async function loadOrders(page = 1) {
+            paginationState.orders.current = page;
+            const tbody = document.getElementById('ordersTableBody');
+            tbody.innerHTML = '<tr><td colspan="8" class="loading">加载中...</td></tr>';
+            
+            const status = document.getElementById('orderStatusFilter').value;
+            
+            try {
+                const result = await Api.admin.getOrderList({ 
+                    current: page, 
+                    size: paginationState.orders.size,
+                    status: status || undefined
+                });
+                
+                if (result.code === 200 && result.data) {
+                    const orders = result.data.records;
+                    paginationState.orders.total = result.data.total;
+                    
+                    if (orders.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="empty-message">暂无订单数据</td></tr>';
+                        document.getElementById('ordersPagination').innerHTML = '';
+                        return;
+                    }
+                    
+                    const statusMap = {
+                        0: '<span class="badge badge-warning">待支付</span>',
+                        1: '<span class="badge badge-primary">已支付</span>',
+                        2: '<span class="badge badge-success">已完成</span>',
+                        3: '<span class="badge badge-danger">已取消</span>'
+                    };
+                    
+                    tbody.innerHTML = orders.map(order => {
+                        const hotel = hotelsCache.find(h => h.hotelId === order.hotelId);
+                        return `
+                            <tr>
+                                <td>${order.orderId}</td>
+                                <td>用户${order.userId}</td>
+                                <td>${hotel ? hotel.hotelName : '-'} / 房间${order.roomId}</td>
+                                <td>${order.checkInDate}</td>
+                                <td>${order.checkOutDate}</td>
+                                <td>¥${order.totalPrice}</td>
+                                <td>${statusMap[order.status] || '-'}</td>
+                                <td>
+                                    ${order.status === 0 ? `<button class="btn btn-sm btn-success" onclick="updateOrderStatus(${order.orderId}, 1)">确认支付</button>` : ''}
+                                    ${order.status === 1 ? `<button class="btn btn-sm btn-success" onclick="updateOrderStatus(${order.orderId}, 2)">完成订单</button>` : ''}
+                                    ${order.status < 2 ? `<button class="btn btn-sm btn-danger" onclick="updateOrderStatus(${order.orderId}, 3)">取消</button>` : ''}
+                                    <button class="btn btn-sm btn-danger" onclick="deleteOrder(${order.orderId})">删除</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                    
+                    // 渲染分页
+                    const totalPages = Math.ceil(paginationState.orders.total / paginationState.orders.size);
+                    renderPagination('ordersPagination', page, totalPages, 'loadOrders');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+                }
+            } catch (error) {
+                console.error('加载订单失败:', error);
+                tbody.innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+            }
+        }
+
+        async function updateOrderStatus(orderId, status) {
+            const statusText = { 1: '确认支付', 2: '完成订单', 3: '取消订单' };
+            if (!confirm(`确定要${statusText[status]}吗？`)) return;
+            
+            try {
+                const result = await Api.admin.updateOrderStatus(orderId, status);
+                if (result.code === 200) {
+                    Utils.showMessage('操作成功', 'success');
+                    loadOrders();
+                } else {
+                    Utils.showMessage(result.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                Utils.showMessage('操作失败', 'error');
+            }
+        }
+
+        async function deleteOrder(orderId) {
+            if (!confirm('确定要删除该订单吗？')) return;
+            
+            try {
+                const result = await Api.admin.deleteOrder(orderId);
+                if (result.code === 200) {
+                    Utils.showMessage('订单已删除', 'success');
+                    loadOrders();
+                } else {
+                    Utils.showMessage(result.message || '删除失败', 'error');
+                }
+            } catch (error) {
+                Utils.showMessage('删除失败', 'error');
+            }
+        }
+
+        async function loadPosts(page = 1) {
+            paginationState.posts.current = page;
+            const tbody = document.getElementById('postsTableBody');
+            tbody.innerHTML = '<tr><td colspan="8" class="loading">加载中...</td></tr>';
+            
+            try {
+                const result = await Api.admin.getPostList({ 
+                    current: page, 
+                    size: paginationState.posts.size 
+                });
+                
+                if (result.code === 200 && result.data) {
+                    const posts = result.data.records;
+                    paginationState.posts.total = result.data.total;
+                    
+                    if (posts.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" class="empty-message">暂无拼房帖子</td></tr>';
+                        document.getElementById('postsPagination').innerHTML = '';
+                        return;
+                    }
+                    
+                    const statusMap = {
+                        0: '<span class="badge badge-warning">待匹配</span>',
+                        1: '<span class="badge badge-success">已匹配</span>',
+                        2: '<span class="badge badge-primary">已完成</span>',
+                        3: '<span class="badge badge-danger">已取消</span>'
+                    };
+                    
+                    tbody.innerHTML = posts.map(post => {
+                        const hotel = hotelsCache.find(h => h.hotelId === post.hotelId);
+                        return `
+                            <tr>
+                                <td>${post.postId}</td>
+                                <td>用户${post.userId}</td>
+                                <td>${post.title}</td>
+                                <td>${hotel ? hotel.hotelName : '-'}</td>
+                                <td>${post.viewCount || 0}/${post.likeCount || 0}/${post.commentCount || 0}</td>
+                                <td>${statusMap[post.status] || '-'}</td>
+                                <td>${post.createTime || '-'}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-danger" onclick="deletePost(${post.postId})">删除</button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                    
+                    // 渲染分页
+                    const totalPages = Math.ceil(paginationState.posts.total / paginationState.posts.size);
+                    renderPagination('postsPagination', page, totalPages, 'loadPosts');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+                }
+            } catch (error) {
+                console.error('加载帖子失败:', error);
+                tbody.innerHTML = '<tr><td colspan="8" class="error-message">加载失败</td></tr>';
+            }
+        }
+
+        async function deletePost(postId) {
+            if (!confirm('确定要删除该帖子吗？')) return;
+            
+            try {
+                const result = await Api.admin.deletePost(postId);
+                if (result.code === 200) {
+                    Utils.showMessage('帖子已删除', 'success');
+                    loadPosts();
+                } else {
+                    Utils.showMessage(result.message || '删除失败', 'error');
+                }
+            } catch (error) {
+                Utils.showMessage('删除失败', 'error');
+            }
+        }
+
+        document.querySelectorAll('.admin-menu .menu-item').forEach(item => {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                document.querySelectorAll('.admin-menu .menu-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                
+                const tabId = this.getAttribute('data-tab');
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                document.getElementById(tabId).classList.add('active');
+                
+                switch(tabId) {
+                    case 'dashboard': loadDashboard(); break;
+                    case 'users': loadUsers(); break;
+                    case 'hotels': loadHotels(); break;
+                    case 'rooms': loadRooms(); break;
+                    case 'orders': loadOrders(); break;
+                    case 'posts': loadPosts(); break;
+                }
+            });
+        });
+
+        document.getElementById('roomHotelFilter')?.addEventListener('change', () => loadRooms(1));
+        document.getElementById('orderStatusFilter')?.addEventListener('change', () => loadOrders(1));
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            if (await checkAdmin()) {
+                loadDashboard();
+                loadHotels();
+            }
+        });
+    </script>
+</body>
+</html>

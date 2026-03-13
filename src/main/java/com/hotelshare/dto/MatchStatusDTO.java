@@ -1,0 +1,11 @@
+package com.hotelshare.dto;
+
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+@Data
+public class MatchStatusDTO {
+
+    @NotNull(message = "状态不能为空")
+    private Integer status;
+}

@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼房广场 - 酒店拼房</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/square.css">
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <main class="main-content">
+        <div class="square-container">
+            <div class="page-header">
+                <h1>拼房广场</h1>
+                <p>发现志同道合的旅伴，分享精彩的旅行故事</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="posts">帖子列表</button>
+                <button class="tab-btn" data-tab="my-contacts">我的联系</button>
+            </div>
+
+            <!-- 帖子列表 -->
+            <div class="tab-content active" id="posts">
+                <div class="filter-bar">
+                    <input type="text" id="searchKeyword" class="form-control" placeholder="搜索帖子标题或内容...">
+                    <button class="btn btn-primary" onclick="searchPosts()">搜索</button>
+                    <button class="btn btn-secondary" onclick="clearSearch()">清除</button>
+                </div>
+                
+                <div class="posts-list" id="postsList"></div>
+                
+                <div class="pagination-container" id="postsPagination"></div>
+                
+                <div class="section-footer">
+                    <button class="btn btn-primary" onclick="openPostModal()">+ 发布帖子</button>
+                </div>
+            </div>
+
+            <!-- 我的联系 -->
+            <div class="tab-content" id="my-contacts">
+                <div class="contacts-tabs">
+                    <button class="contact-tab active" data-contact="received">收到的联系</button>
+                    <button class="contact-tab" data-contact="sent">发出的联系</button>
+                </div>
+                
+                <div class="contacts-content active" id="received">
+                    <div class="contacts-list" id="receivedList"></div>
+                </div>
+                
+                <div class="contacts-content" id="sent">
+                    <div class="contacts-list" id="sentList"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 发布帖子模态框 -->
+    <div class="modal-overlay" id="postModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>发布帖子</h3>
+                <button class="modal-close" onclick="closePostModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="postForm">
+                    <div class="form-group">
+                        <label class="form-label">标题 *</label>
+                        <input type="text" class="form-control" name="title" id="postTitle" 
+                               placeholder="请输入标题（5-50字）" maxlength="50" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">内容 *</label>
+                        <textarea class="form-control" name="content" id="postContent" rows="6" 
+                                  placeholder="分享你的旅行故事或拼房需求..." required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">关联酒店（选填）</label>
+                        <select class="form-control form-select" name="hotelId" id="postHotel">
+                            <option value="">不关联酒店</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closePostModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitPost()">发布</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 帖子详情模态框 -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal" style="max-width: 700px;">
+            <div class="modal-header">
+                <h3 id="detailTitle">帖子详情</h3>
+                <button class="modal-close" onclick="closeDetailModal()">✕</button>
+            </div>
+            <div class="modal-body" id="detailBody"></div>
+        </div>
+    </div>
+
+    <!-- 联系拼房人模态框 -->
+    <div class="modal-overlay" id="contactModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>联系拼房人</h3>
+                <button class="modal-close" onclick="closeContactModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="contactForm">
+                    <div class="form-group">
+                        <label class="form-label">联系留言 *</label>
+                        <textarea class="form-control" name="message" id="contactMessage" rows="4" 
+                                  placeholder="请输入您的联系留言（最多200字）" maxlength="200" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">联系方式（选填）</label>
+                        <input type="text" class="form-control" name="contactInfo" id="contactInfo" 
+                               placeholder="请输入手机号或微信号" maxlength="50">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeContactModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitContact()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer"></div>
+
+    <script src="js/common.js"></script>
+    <script>
+        let currentPost = null;
+        let currentRequestId = null;
+        let allPosts = [];
+        let commentPage = { current: 1, size: 5, total: 0, sortBy: 'newest' };
+
+        const paginationState = {
+            current: 1,
+            size: 10,
+            total: 0
+        };
+
+        function renderPagination(containerId, currentPage, totalPages, onPageChange) {
+            const container = document.getElementById(containerId);
+            if (!container || totalPages <= 1) {
+                if (container) container.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            html += `<button class="pagination-btn" onclick="${onPageChange}(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>上一页</button>`;
+            
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+            
+            if (startPage > 1) {
+                html += `<button class="pagination-btn" onclick="${onPageChange}(1)">1</button>`;
+                if (startPage > 2) html += `<span class="pagination-info">...</span>`;
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="${onPageChange}(${i})">${i}</button>`;
+            }
+            
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) html += `<span class="pagination-info">...</span>`;
+                html += `<button class="pagination-btn" onclick="${onPageChange}(${totalPages})">${totalPages}</button>`;
+            }
+            
+            html += `<button class="pagination-btn" onclick="${onPageChange}(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>下一页</button>`;
+            html += `<span class="pagination-info">共 ${totalPages} 页，${paginationState.total} 条</span>`;
+            
+            container.innerHTML = html;
+        }
+
+        async function loadPosts(page = 1) {
+            paginationState.current = page;
+            const container = document.getElementById('postsList');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const result = await Api.posts.getList({ page: 1, size: 100 });
+                
+                if (result.code === 200 && result.data && result.data.records) {
+                    allPosts = result.data.records;
+                    
+                    const keyword = document.getElementById('searchKeyword').value.trim().toLowerCase();
+                    let filteredPosts = allPosts;
+                    
+                    if (keyword) {
+                        filteredPosts = allPosts.filter(post => 
+                            (post.title && post.title.toLowerCase().includes(keyword)) ||
+                            (post.content && post.content.toLowerCase().includes(keyword)) ||
+                            (post.username && post.username.toLowerCase().includes(keyword))
+                        );
+                    }
+                    
+                    paginationState.total = filteredPosts.length;
+                    
+                    const startIndex = (page - 1) * paginationState.size;
+                    const endIndex = startIndex + paginationState.size;
+                    const posts = filteredPosts.slice(startIndex, endIndex);
+                    
+                    if (filteredPosts.length === 0) {
+                        container.innerHTML = `
+                            <div class="empty-state">
+                                <div class="empty-icon">📝</div>
+                                <p>${keyword ? '未找到匹配的帖子' : '暂无帖子'}</p>
+                                ${!keyword ? '<button class="btn btn-primary" onclick="openPostModal()">发布第一个帖子</button>' : ''}
+                            </div>
+                        `;
+                        document.getElementById('postsPagination').innerHTML = '';
+                        return;
+                    }
+                    
+                    container.innerHTML = posts.map(post => `
+                        <div class="post-card" onclick="openPostDetail(${post.postId})">
+                            <div class="post-header">
+                                <div class="post-avatar">${post.username ? post.username.charAt(0).toUpperCase() : 'U'}</div>
+                                <div class="post-author">
+                                    <div class="post-author-name">${post.username || '用户'}</div>
+                                    <div class="post-time">${post.createTime || ''}</div>
+                                </div>
+                                <div class="post-stats-header">
+                                    <span>👁️ ${post.viewCount || 0}</span>
+                                    <span>❤️ ${post.likeCount || 0}</span>
+                                    <span>💬 ${post.commentCount || 0}</span>
+                                </div>
+                            </div>
+                            <div class="post-body">
+                                <h3 class="post-title">${highlightKeyword(post.title, keyword)}</h3>
+                                <p class="post-content">${highlightKeyword(post.content.substring(0, 150) + (post.content.length > 150 ? '...' : ''), keyword)}</p>
+                            </div>
+                            <div class="post-footer">
+                                ${post.hotelName ? `<span class="tag">🏨 ${post.hotelName}</span>` : '<span class="tag">拼房需求</span>'}
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    const totalPages = Math.ceil(filteredPosts.length / paginationState.size);
+                    renderPagination('postsPagination', page, totalPages, 'loadPosts');
+                } else {
+                    container.innerHTML = '<div class="error-state">加载失败</div>';
+                }
+            } catch (error) {
+                console.error('加载帖子失败:', error);
+                container.innerHTML = '<div class="error-state">网络错误，请稍后重试</div>';
+            }
+        }
+
+        function highlightKeyword(text, keyword) {
+            if (!keyword || !text) return text;
+            const regex = new RegExp(`(${keyword})`, 'gi');
+            return text.replace(regex, '<mark>$1</mark>');
+        }
+
+        function searchPosts() {
+            loadPosts(1);
+        }
+
+        function clearSearch() {
+            document.getElementById('searchKeyword').value = '';
+            loadPosts(1);
+        }
+
+        document.getElementById('searchKeyword')?.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') searchPosts();
+        });
+
+        async function openPostDetail(postId) {
+            try {
+                const result = await Api.posts.getById(postId);
+                
+                if (result.code === 200) {
+                    currentPost = result.data;
+                    currentRequestId = postId;
+                    
+                    document.getElementById('detailTitle').textContent = currentPost.title;
+                    
+                    const detailBody = document.getElementById('detailBody');
+                    detailBody.innerHTML = `
+                        <div class="post-detail">
+                            <div class="post-author-info">
+                                <div class="post-avatar">${currentPost.username ? currentPost.username.charAt(0).toUpperCase() : 'U'}</div>
+                                <div>
+                                    <div class="post-author-name">${currentPost.username || '用户'}</div>
+                                    <div class="post-time">${currentPost.createTime || ''}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="post-content-full">
+                                <p>${currentPost.content}</p>
+                            </div>
+                            
+                            ${currentPost.hotelName ? `
+                                <div class="hotel-info-card">
+                                    <span>🏨</span>
+                                    <div>
+                                        <div class="hotel-name">${currentPost.hotelName}</div>
+                                        <div class="hotel-link">关联酒店</div>
+                                    </div>
+                                </div>
+                            ` : ''}
+                            
+                            <div class="post-stats-bar">
+                                <span>👁️ 浏览 ${currentPost.viewCount || 0}</span>
+                                <span>❤️ 点赞 ${currentPost.likeCount || 0}</span>
+                                <span>💬 评论 ${currentPost.commentCount || 0}</span>
+                            </div>
+                            
+                            <div class="post-actions-bar">
+                                <button class="btn btn-outline" onclick="likePost(${postId})">❤️ 点赞</button>
+                                <button class="btn btn-primary" onclick="openContactModal()">💬 联系TA</button>
+                            </div>
+                            
+                            <div class="comments-section">
+                                <div class="comments-header">
+                                    <h4>评论区 <span class="comment-count">(${currentPost.commentCount || 0}条)</span></h4>
+                                    <div class="comment-sort">
+                                        <button class="sort-btn ${commentPage.sortBy === 'newest' ? 'active' : ''}" onclick="sortComments('newest', ${postId})">最新</button>
+                                        <button class="sort-btn ${commentPage.sortBy === 'hot' ? 'active' : ''}" onclick="sortComments('hot', ${postId})">最热</button>
+                                    </div>
+                                </div>
+                                <div class="comment-form">
+                                    <div class="comment-form-header">
+                                        <div class="comment-avatar">${Utils.getCurrentUser()?.username?.charAt(0)?.toUpperCase() || 'U'}</div>
+                                        <textarea id="commentInput" placeholder="写下你的评论..." rows="3"></textarea>
+                                    </div>
+                                    <div class="comment-form-footer">
+                                        <span class="char-count"><span id="charCount">0</span>/500</span>
+                                        <button class="btn btn-primary" onclick="submitComment(${postId})">发表评论</button>
+                                    </div>
+                                </div>
+                                <div class="comments-list" id="commentsList"></div>
+                                <div class="comments-pagination" id="commentsPagination"></div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    document.getElementById('detailModal').classList.add('active');
+                    loadComments(postId);
+                } else {
+                    Utils.showMessage('加载帖子详情失败', 'error');
+                }
+            } catch (error) {
+                console.error('加载帖子详情失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        function sortComments(sortBy, postId) {
+            commentPage.sortBy = sortBy;
+            commentPage.current = 1;
+            loadComments(postId);
+        }
+
+        function renderCommentsPagination(postId) {
+            const container = document.getElementById('commentsPagination');
+            if (!container) return;
+            
+            const totalPages = Math.ceil(commentPage.total / commentPage.size);
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let html = '<div class="pagination">';
+            html += `<button class="page-btn" onclick="loadCommentsPage(${postId}, ${commentPage.current - 1})" ${commentPage.current === 1 ? 'disabled' : ''}>上一页</button>`;
+            
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= commentPage.current - 1 && i <= commentPage.current + 1)) {
+                    html += `<button class="page-btn ${i === commentPage.current ? 'active' : ''}" onclick="loadCommentsPage(${postId}, ${i})">${i}</button>`;
+                } else if (i === commentPage.current - 2 || i === commentPage.current + 2) {
+                    html += '<span class="page-ellipsis">...</span>';
+                }
+            }
+            
+            html += `<button class="page-btn" onclick="loadCommentsPage(${postId}, ${commentPage.current + 1})" ${commentPage.current === totalPages ? 'disabled' : ''}>下一页</button>`;
+            html += `<span class="page-info">共 ${commentPage.total} 条评论</span>`;
+            html += '</div>';
+            
+            container.innerHTML = html;
+        }
+
+        function loadCommentsPage(postId, page) {
+            commentPage.current = page;
+            loadComments(postId);
+        }
+
+        async function loadComments(postId) {
+            const container = document.getElementById('commentsList');
+            container.innerHTML = '<div class="loading">加载评论中...</div>';
+            
+            try {
+                const result = await Api.posts.getComments(postId, {
+                    current: commentPage.current,
+                    size: commentPage.size,
+                    sortBy: commentPage.sortBy
+                });
+                
+                if (result.code !== 200) {
+                    container.innerHTML = `<div class="error-comments">加载失败: ${result.message || '未知错误'}</div>`;
+                    document.getElementById('commentsPagination').innerHTML = '';
+                    return;
+                }
+                
+                if (!result.data || !result.data.records) {
+                    container.innerHTML = '<div class="error-comments">数据格式错误</div>';
+                    return;
+                }
+                
+                const comments = result.data.records;
+                commentPage.total = result.data.total;
+                
+                if (comments.length === 0) {
+                    container.innerHTML = '<div class="empty-comments">暂无评论，快来发表第一条评论吧！</div>';
+                    document.getElementById('commentsPagination').innerHTML = '';
+                    return;
+                }
+                
+                container.innerHTML = comments.map(comment => renderCommentItem(comment, postId)).join('');
+                
+                renderCommentsPagination(postId);
+            } catch (error) {
+                console.error('加载评论失败:', error);
+                let errorMsg = '网络错误';
+                if (error.message) {
+                    errorMsg += ': ' + error.message;
+                }
+                if (error.stack) {
+                    console.error('错误堆栈:', error.stack);
+                }
+                container.innerHTML = `<div class="error-comments">${errorMsg}</div>`;
+            }
+        }
+
+        function renderCommentItem(comment, postId) {
+            return `
+                <div class="comment-item" data-comment-id="${comment.commentId}">
+                    <div class="comment-main">
+                        <div class="comment-avatar" style="background: ${getAvatarColor(comment.username)}">${comment.username ? comment.username.charAt(0).toUpperCase() : 'U'}</div>
+                        <div class="comment-content">
+                            <div class="comment-header">
+                                <span class="comment-author">${comment.username || '用户'}</span>
+                                <span class="comment-time">${formatTime(comment.createTime)}</span>
+                            </div>
+                            <p class="comment-text">${comment.content}</p>
+                            <div class="comment-actions">
+                                <button class="action-btn like-btn" onclick="likeComment(${comment.commentId}, this)">
+                                    <span class="like-icon">👍</span>
+                                    <span class="like-count">${comment.likeCount || 0}</span>
+                                </button>
+                                <button class="action-btn" onclick="showReplyInput(${comment.commentId}, ${postId}, '${comment.username}')">💬 回复</button>
+                            </div>
+                            <div class="reply-input-container" id="reply-input-${comment.commentId}" style="display: none;">
+                                <textarea class="reply-textarea" id="reply-text-${comment.commentId}" placeholder="回复 ${comment.username}..." rows="2"></textarea>
+                                <div class="reply-actions">
+                                    <button class="btn btn-sm btn-secondary" onclick="hideReplyInput(${comment.commentId})">取消</button>
+                                    <button class="btn btn-sm btn-primary" onclick="submitReply(${comment.commentId}, ${postId})">发送</button>
+                                </div>
+                            </div>
+                            <div class="replies-container" id="replies-${comment.commentId}"></div>
+                            <button class="show-replies-btn" id="show-replies-btn-${comment.commentId}" onclick="loadReplies(${comment.commentId})" style="display: none;">
+                                <span class="replies-count" id="replies-count-${comment.commentId}">0</span> 条回复
+                                <span class="arrow">▼</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function likeComment(commentId, btn) {
+            try {
+                const result = await Api.posts.likeComment(commentId);
+                if (result.code === 200) {
+                    const countSpan = btn.querySelector('.like-count');
+                    const currentCount = parseInt(countSpan.textContent) || 0;
+                    countSpan.textContent = currentCount + 1;
+                    btn.classList.add('liked');
+                    Utils.showMessage('点赞成功', 'success');
+                } else {
+                    Utils.showMessage(result.message || '点赞失败', 'error');
+                }
+            } catch (error) {
+                console.error('点赞失败:', error);
+                Utils.showMessage('网络错误', 'error');
+            }
+        }
+
+        function showReplyInput(commentId, postId, username) {
+            if (!Utils.checkLogin()) return;
+            
+            document.querySelectorAll('.reply-input-container').forEach(el => el.style.display = 'none');
+            
+            const container = document.getElementById(`reply-input-${commentId}`);
+            if (container) {
+                container.style.display = 'block';
+                const textarea = document.getElementById(`reply-text-${commentId}`);
+                if (textarea) {
+                    textarea.value = '';
+                    textarea.focus();
+                }
+            }
+        }
+
+        function hideReplyInput(commentId) {
+            const container = document.getElementById(`reply-input-${commentId}`);
+            if (container) {
+                container.style.display = 'none';
+            }
+        }
+
+        async function submitReply(parentId, postId) {
+            if (!Utils.checkLogin()) return;
+            
+            const textarea = document.getElementById(`reply-text-${parentId}`);
+            const content = textarea.value.trim();
+            
+            if (!content) {
+                Utils.showMessage('请输入回复内容', 'warning');
+                return;
+            }
+            
+            if (content.length > 500) {
+                Utils.showMessage('回复内容最多500字', 'warning');
+                return;
+            }
+            
+            try {
+                const result = await Api.posts.createComment({
+                    postId: postId,
+                    content: content,
+                    parentId: parentId
+                });
+                
+                if (result.code === 200) {
+                    Utils.showMessage('回复成功', 'success');
+                    textarea.value = '';
+                    hideReplyInput(parentId);
+                    loadReplies(parentId, true);
+                    
+                    const btn = document.getElementById(`show-replies-btn-${parentId}`);
+                    if (btn) btn.style.display = 'flex';
+                } else {
+                    Utils.showMessage(result.message || '回复失败', 'error');
+                }
+            } catch (error) {
+                console.error('回复失败:', error);
+                Utils.showMessage('网络错误', 'error');
+            }
+        }
+
+        async function loadReplies(commentId, forceShow = false) {
+            const container = document.getElementById(`replies-${commentId}`);
+            const btn = document.getElementById(`show-replies-btn-${commentId}`);
+            
+            if (!forceShow && container.style.display !== 'none' && container.innerHTML !== '') {
+                container.style.display = 'none';
+                container.innerHTML = '';
+                if (btn) btn.querySelector('.arrow').textContent = '▼';
+                return;
+            }
+            
+            container.style.display = 'block';
+            container.innerHTML = '<div class="loading-replies">加载中...</div>';
+            if (btn) btn.querySelector('.arrow').textContent = '▲';
+            
+            try {
+                const result = await Api.posts.getCommentReplies(commentId);
+                
+                if (result.code === 200 && result.data) {
+                    const replies = result.data;
+                    
+                    if (replies.length === 0) {
+                        container.innerHTML = '<div class="no-replies">暂无回复</div>';
+                        return;
+                    }
+                    
+                    container.innerHTML = replies.map(reply => `
+                        <div class="reply-item">
+                            <div class="reply-avatar" style="background: ${getAvatarColor(reply.username)}">${reply.username ? reply.username.charAt(0).toUpperCase() : 'U'}</div>
+                            <div class="reply-content">
+                                <div class="reply-header">
+                                    <span class="reply-author">${reply.username || '用户'}</span>
+                                    <span class="reply-time">${formatTime(reply.createTime)}</span>
+                                </div>
+                                <p class="reply-text">${reply.content}</p>
+                                <div class="reply-actions">
+                                    <button class="action-btn like-btn" onclick="likeComment(${reply.commentId}, this)">
+                                        <span class="like-icon">👍</span>
+                                        <span class="like-count">${reply.likeCount || 0}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    const countSpan = document.getElementById(`replies-count-${commentId}`);
+                    if (countSpan) countSpan.textContent = replies.length;
+                } else {
+                    container.innerHTML = '<div class="error-replies">加载失败</div>';
+                }
+            } catch (error) {
+                console.error('加载回复失败:', error);
+                container.innerHTML = '<div class="error-replies">网络错误</div>';
+            }
+        }
+
+        function getAvatarColor(username) {
+            const colors = [
+                'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+                'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+                'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+                'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+                'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)'
+            ];
+            let hash = 0;
+            for (let i = 0; i < (username || '').length; i++) {
+                hash = username.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return colors[Math.abs(hash) % colors.length];
+        }
+
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            const date = new Date(timeStr);
+            const now = new Date();
+            const diff = now - date;
+            
+            if (diff < 60000) return '刚刚';
+            if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+            if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+            if (diff < 604800000) return Math.floor(diff / 86400000) + '天前';
+            
+            return timeStr.substring(0, 10);
+        }
+
+        function updateCharCount() {
+            const input = document.getElementById('commentInput');
+            const count = document.getElementById('charCount');
+            if (input && count) {
+                count.textContent = input.value.length;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const commentInput = document.getElementById('commentInput');
+            if (commentInput) {
+                commentInput.addEventListener('input', updateCharCount);
+            }
+        });
+
+        async function submitComment(postId) {
+            if (!Utils.checkLogin()) return;
+            
+            const content = document.getElementById('commentInput').value.trim();
+            
+            if (!content) {
+                Utils.showMessage('请输入评论内容', 'warning');
+                return;
+            }
+            
+            if (content.length > 500) {
+                Utils.showMessage('评论内容最多500字', 'warning');
+                return;
+            }
+            
+            try {
+                const result = await Api.posts.createComment({ postId, content });
+                
+                if (result.code === 200) {
+                    Utils.showMessage('评论成功', 'success');
+                    document.getElementById('commentInput').value = '';
+                    loadComments(postId);
+                } else {
+                    Utils.showMessage(result.message || '评论失败', 'error');
+                }
+            } catch (error) {
+                console.error('评论失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        async function likePost(postId) {
+            try {
+                const result = await Api.posts.like(postId);
+                
+                if (result.code === 200) {
+                    Utils.showMessage('点赞成功', 'success');
+                    openPostDetail(postId);
+                } else {
+                    Utils.showMessage(result.message || '点赞失败', 'error');
+                }
+            } catch (error) {
+                console.error('点赞失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        function openContactModal() {
+            if (!Utils.checkLogin()) return;
+            document.getElementById('contactModal').classList.add('active');
+        }
+
+        function closeContactModal() {
+            document.getElementById('contactModal').classList.remove('active');
+            document.getElementById('contactMessage').value = '';
+            document.getElementById('contactInfo').value = '';
+        }
+
+        async function submitContact() {
+            const message = document.getElementById('contactMessage').value.trim();
+            const contactInfo = document.getElementById('contactInfo').value.trim();
+            
+            if (!message) {
+                Utils.showMessage('请输入联系留言', 'warning');
+                return;
+            }
+            
+            if (message.length > 200) {
+                Utils.showMessage('联系留言最多200字', 'warning');
+                return;
+            }
+            
+            try {
+                const result = await Api.contact.send({
+                    requestId: currentRequestId,
+                    message,
+                    contactInfo: contactInfo || null
+                });
+                
+                if (result.code === 200) {
+                    Utils.showMessage('联系请求已发送', 'success');
+                    closeContactModal();
+                } else {
+                    Utils.showMessage(result.message || '发送失败', 'error');
+                }
+            } catch (error) {
+                console.error('发送联系请求失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        async function loadReceivedContacts() {
+            const container = document.getElementById('receivedList');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const result = await Api.contact.getReceived();
+                
+                if (result.code === 200 && result.data) {
+                    const contacts = result.data;
+                    
+                    if (contacts.length === 0) {
+                        container.innerHTML = `<div class="empty-state"><div class="empty-icon">📬</div><p>暂无收到的联系请求</p></div>`;
+                        return;
+                    }
+                    
+                    container.innerHTML = contacts.map(contact => `
+                        <div class="contact-card">
+                            <div class="contact-header">
+                                <div class="contact-avatar">${contact.username ? contact.username.charAt(0).toUpperCase() : 'U'}</div>
+                                <div class="contact-info">
+                                    <div class="contact-name">${contact.username || '用户'}</div>
+                                    <div class="contact-time">${contact.createTime || ''}</div>
+                                </div>
+                                <span class="status-badge ${getStatusClass(contact.status)}">${getStatusText(contact.status)}</span>
+                            </div>
+                            <div class="contact-body">
+                                <p><strong>留言：</strong>${contact.message}</p>
+                                ${contact.status === 1 ? `<p><strong>联系方式：</strong>${contact.contactInfo || '未提供'}</p>` : ''}
+                            </div>
+                            ${contact.status === 0 ? `
+                                <div class="contact-actions">
+                                    <button class="btn btn-success" onclick="handleContact(${contact.contactId}, 1)">接受</button>
+                                    <button class="btn btn-danger" onclick="handleContact(${contact.contactId}, 2)">拒绝</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<div class="error-state">加载失败</div>';
+                }
+            } catch (error) {
+                console.error('加载联系请求失败:', error);
+                container.innerHTML = '<div class="error-state">网络错误</div>';
+            }
+        }
+
+        async function loadSentContacts() {
+            const container = document.getElementById('sentList');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            try {
+                const result = await Api.contact.getSent();
+                
+                if (result.code === 200 && result.data) {
+                    const contacts = result.data;
+                    
+                    if (contacts.length === 0) {
+                        container.innerHTML = `<div class="empty-state"><div class="empty-icon">📤</div><p>暂无发出的联系请求</p></div>`;
+                        return;
+                    }
+                    
+                    container.innerHTML = contacts.map(contact => `
+                        <div class="contact-card">
+                            <div class="contact-header">
+                                <div class="contact-info">
+                                    <div class="contact-name">联系人：${contact.ownerName || '用户'}</div>
+                                    <div class="contact-time">${contact.createTime || ''}</div>
+                                </div>
+                                <span class="status-badge ${getStatusClass(contact.status)}">${getStatusText(contact.status)}</span>
+                            </div>
+                            <div class="contact-body">
+                                <p><strong>我的留言：</strong>${contact.message}</p>
+                                ${contact.status === 1 && contact.ownerContact ? `<p><strong>对方联系方式：</strong>${contact.ownerContact}</p>` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = '<div class="error-state">加载失败</div>';
+                }
+            } catch (error) {
+                console.error('加载联系请求失败:', error);
+                container.innerHTML = '<div class="error-state">网络错误</div>';
+            }
+        }
+
+        async function handleContact(contactId, status) {
+            try {
+                const result = await Api.contact.handle(contactId, status);
+                
+                if (result.code === 200) {
+                    Utils.showMessage(status === 1 ? '已接受联系请求' : '已拒绝联系请求', 'success');
+                    loadReceivedContacts();
+                } else {
+                    Utils.showMessage(result.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                console.error('处理联系请求失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        function getStatusClass(status) {
+            return { 0: 'pending', 1: 'accepted', 2: 'rejected' }[status] || 'pending';
+        }
+
+        function getStatusText(status) {
+            return { 0: '待处理', 1: '已接受', 2: '已拒绝' }[status] || '待处理';
+        }
+
+        function openPostModal() {
+            if (!Utils.checkLogin()) return;
+            document.getElementById('postModal').classList.add('active');
+        }
+
+        function closePostModal() {
+            document.getElementById('postModal').classList.remove('active');
+            document.getElementById('postTitle').value = '';
+            document.getElementById('postContent').value = '';
+            document.getElementById('postHotel').value = '';
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.remove('active');
+            currentPost = null;
+            currentRequestId = null;
+        }
+
+        async function submitPost() {
+            const title = document.getElementById('postTitle').value.trim();
+            const content = document.getElementById('postContent').value.trim();
+            const hotelId = document.getElementById('postHotel').value;
+            
+            if (!title || title.length < 5) {
+                Utils.showMessage('标题至少需要5个字', 'warning');
+                return;
+            }
+            
+            if (!content || content.length < 10) {
+                Utils.showMessage('内容至少需要10个字', 'warning');
+                return;
+            }
+            
+            try {
+                const result = await Api.posts.create({ title, content, hotelId: hotelId || null });
+                
+                if (result.code === 200) {
+                    Utils.showMessage('发布成功', 'success');
+                    closePostModal();
+                    loadPosts(1);
+                } else {
+                    Utils.showMessage(result.message || '发布失败', 'error');
+                }
+            } catch (error) {
+                console.error('发布帖子失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const tabId = this.getAttribute('data-tab');
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                document.getElementById(tabId).classList.add('active');
+                
+                if (tabId === 'my-contacts') {
+                    loadReceivedContacts();
+                    loadSentContacts();
+                }
+            });
+        });
+
+        document.querySelectorAll('.contact-tab').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.contact-tab').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                
+                const tabId = this.getAttribute('data-contact');
+                document.querySelectorAll('.contacts-content').forEach(content => content.classList.remove('active'));
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', () => loadPosts(1));
+    </script>
+</body>
+</html>

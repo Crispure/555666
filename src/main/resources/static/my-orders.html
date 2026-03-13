@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的订单 - 酒店拼房</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/my-orders.css">
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <main class="main-content">
+        <div class="orders-container">
+            <div class="page-header">
+                <h1>我的订单</h1>
+                <p>查看和管理您的订单记录</p>
+            </div>
+
+            <div class="orders-filter">
+                <select class="form-control form-select" id="statusFilter">
+                    <option value="">全部状态</option>
+                    <option value="0">待支付</option>
+                    <option value="1">已支付</option>
+                    <option value="2">已完成</option>
+                    <option value="3">已取消</option>
+                </select>
+            </div>
+
+            <div class="orders-list" id="ordersList">
+                <!-- 订单列表将通过JS动态渲染 -->
+            </div>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+
+    <script src="js/common.js"></script>
+    <script>
+        if (!Utils.checkLogin()) {
+            throw new Error('Not logged in');
+        }
+
+        async function loadOrders() {
+            const container = document.getElementById('ordersList');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            
+            const status = document.getElementById('statusFilter').value;
+            
+            try {
+                const params = { page: 1, size: 20 };
+                if (status !== '') {
+                    params.status = status;
+                }
+                
+                const result = await Api.order.getList(params);
+                
+                if (result.code === 200 && result.data && result.data.records) {
+                    const orders = result.data.records;
+                    
+                    if (orders.length === 0) {
+                        container.innerHTML = `
+                            <div class="empty-state">
+                                <div class="empty-icon">📋</div>
+                                <p>暂无订单记录</p>
+                                <a href="index.html" class="btn btn-primary">去预订酒店</a>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    container.innerHTML = orders.map(order => `
+                        <div class="order-card">
+                            <div class="order-header">
+                                <div class="order-info">
+                                    <span class="order-id">订单号：${order.orderId}</span>
+                                    <span class="order-time">${Utils.formatDateTime(order.createTime)}</span>
+                                </div>
+                                <span class="status-badge ${getStatusClass(order.status)}">${getStatusText(order.status)}</span>
+                            </div>
+                            <div class="order-body">
+                                <div class="hotel-info">
+                                    <div class="hotel-image">
+                                        <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=200" alt="酒店图片">
+                                    </div>
+                                    <div class="hotel-detail">
+                                        <h3>${order.hotelName || '酒店'}</h3>
+                                        <p class="room-type">${order.roomType || '标准间'}</p>
+                                        <div class="date-info">
+                                            <span>📅 ${Utils.formatDate(order.checkInDate)} - ${Utils.formatDate(order.checkOutDate)}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="price-info">
+                                    <div class="price-item">
+                                        <span class="label">房费</span>
+                                        <span class="value">¥${Utils.formatPrice(order.totalPrice || 0)}</span>
+                                    </div>
+                                    <div class="price-item total">
+                                        <span class="label">总计</span>
+                                        <span class="value">¥${Utils.formatPrice(order.totalPrice || 0)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="order-footer">
+                                <div class="order-actions">
+                                    ${order.status === 0 ? `
+                                        <button class="btn btn-primary" onclick="payOrder(${order.orderId})">立即支付</button>
+                                        <button class="btn btn-secondary" onclick="cancelOrder(${order.orderId})">取消订单</button>
+                                    ` : ''}
+                                    ${order.status === 1 ? `
+                                        <button class="btn btn-secondary" onclick="viewOrderDetail(${order.orderId})">查看详情</button>
+                                    ` : ''}
+                                    ${order.status === 2 ? `
+                                        <button class="btn btn-secondary" onclick="viewOrderDetail(${order.orderId})">查看详情</button>
+                                    ` : ''}
+                                    ${order.status === 3 ? `
+                                        <span class="cancel-reason">订单已取消</span>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-icon">📋</div>
+                            <p>暂无订单记录</p>
+                            <a href="index.html" class="btn btn-primary">去预订酒店</a>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('加载订单失败:', error);
+                container.innerHTML = '<div class="error-state">加载失败，请稍后重试</div>';
+            }
+        }
+
+        function getStatusClass(status) {
+            const classes = {
+                0: 'pending',
+                1: 'paid',
+                2: 'completed',
+                3: 'cancelled'
+            };
+            return classes[status] || 'pending';
+        }
+
+        function getStatusText(status) {
+            const texts = {
+                0: '待支付',
+                1: '已支付',
+                2: '已完成',
+                3: '已取消'
+            };
+            return texts[status] || '待支付';
+        }
+
+        async function payOrder(orderId) {
+            Utils.showMessage('支付功能开发中', 'info');
+        }
+
+        async function cancelOrder(orderId) {
+            if (!confirm('确定要取消该订单吗？')) {
+                return;
+            }
+            
+            try {
+                const result = await Api.order.cancel(orderId);
+                
+                if (result.code === 200) {
+                    Utils.showMessage('订单已取消', 'success');
+                    loadOrders();
+                } else {
+                    Utils.showMessage(result.message || '取消失败', 'error');
+                }
+            } catch (error) {
+                console.error('取消订单失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        function viewOrderDetail(orderId) {
+            Utils.showMessage('订单详情功能开发中', 'info');
+        }
+
+        document.getElementById('statusFilter').addEventListener('change', loadOrders);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadOrders();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注册 - 酒店拼房</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+    <!-- 左侧玩偶 -->
+    <div class="mouse-follower left" id="leftMascot">
+        <div class="mascot-body">
+            <div class="mascot-face">🐱</div>
+            <div class="mascot-message">欢迎注册~</div>
+        </div>
+    </div>
+    
+    <!-- 右侧玩偶 -->
+    <div class="mouse-follower right" id="rightMascot">
+        <div class="mascot-body">
+            <div class="mascot-face">🐶</div>
+            <div class="mascot-message">快来加入我们!</div>
+        </div>
+    </div>
+
+    <div class="auth-page">
+        <div class="auth-container">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <div class="auth-logo">🏨</div>
+                    <h1 class="auth-title">创建账户</h1>
+                    <p class="auth-subtitle">注册成为会员，享受拼房优惠</p>
+                </div>
+
+                <form class="auth-form" id="registerForm">
+                    <div class="form-group">
+                        <label class="form-label">用户名</label>
+                        <input type="text" class="form-control" name="username" id="username" 
+                               placeholder="请输入用户名（4-20位字母数字）" required>
+                        <div class="invalid-feedback" id="usernameError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">手机号</label>
+                        <input type="tel" class="form-control" name="phone" id="phone" 
+                               placeholder="请输入手机号" required>
+                        <div class="invalid-feedback" id="phoneError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">邮箱</label>
+                        <input type="email" class="form-control" name="email" id="email" 
+                               placeholder="请输入邮箱地址" required>
+                        <div class="invalid-feedback" id="emailError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">密码</label>
+                        <input type="password" class="form-control" name="password" id="password" 
+                               placeholder="请输入密码（至少6位）" required>
+                        <div class="password-strength">
+                            <div class="password-strength-bar" id="passwordStrength"></div>
+                        </div>
+                        <div class="invalid-feedback" id="passwordError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">确认密码</label>
+                        <input type="password" class="form-control" name="confirmPassword" id="confirmPassword" 
+                               placeholder="请再次输入密码" required>
+                        <div class="invalid-feedback" id="confirmPasswordError"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="auth-remember">
+                            <input type="checkbox" name="agree" id="agree" required>
+                            <span>我已阅读并同意 <a href="#" style="color: var(--primary-color);">用户协议</a> 和 <a href="#" style="color: var(--primary-color);">隐私政策</a></span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="registerBtn">注 册</button>
+                </form>
+
+                <div class="auth-footer">
+                    已有账户？<a href="login.html">立即登录</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script>
+        // 鼠标追踪玩偶
+        const leftMascot = document.getElementById('leftMascot');
+        const rightMascot = document.getElementById('rightMascot');
+        
+        document.addEventListener('mousemove', (e) => {
+            const mouseX = e.clientX;
+            const mouseY = e.clientY;
+            
+            // 左侧玩偶 - 看向鼠标
+            const leftRect = leftMascot.getBoundingClientRect();
+            const leftCenterX = leftRect.left + leftRect.width / 2;
+            const leftCenterY = leftRect.top + leftRect.height / 2;
+            
+            const leftAngleX = (mouseX - leftCenterX) / 50;
+            const leftAngleY = (mouseY - leftCenterY) / 50;
+            
+            leftMascot.style.transform = `translateY(-50%) rotateY(${leftAngleX}deg) rotateX(${-leftAngleY}deg)`;
+            
+            // 右侧玩偶 - 看向鼠标
+            const rightRect = rightMascot.getBoundingClientRect();
+            const rightCenterX = rightRect.left + rightRect.width / 2;
+            const rightCenterY = rightRect.top + rightRect.height / 2;
+            
+            const rightAngleX = (mouseX - rightCenterX) / 50;
+            const rightAngleY = (mouseY - rightCenterY) / 50;
+            
+            rightMascot.style.transform = `translateY(-50%) rotateY(${rightAngleX}deg) rotateX(${-rightAngleY}deg)`;
+        });
+
+        const usernameInput = document.getElementById('username');
+        const phoneInput = document.getElementById('phone');
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const confirmPasswordInput = document.getElementById('confirmPassword');
+        const passwordStrength = document.getElementById('passwordStrength');
+
+        usernameInput.addEventListener('blur', function() {
+            const value = this.value.trim();
+            const errorEl = document.getElementById('usernameError');
+            
+            if (value && !/^[a-zA-Z0-9_]{4,20}$/.test(value)) {
+                this.classList.add('is-invalid');
+                errorEl.textContent = '用户名需要4-20位字母、数字或下划线';
+            } else {
+                this.classList.remove('is-invalid');
+                errorEl.textContent = '';
+            }
+        });
+
+        phoneInput.addEventListener('blur', function() {
+            const value = this.value.trim();
+            const errorEl = document.getElementById('phoneError');
+            
+            if (value && !/^1[3-9]\d{9}$/.test(value)) {
+                this.classList.add('is-invalid');
+                errorEl.textContent = '请输入正确的手机号';
+            } else {
+                this.classList.remove('is-invalid');
+                errorEl.textContent = '';
+            }
+        });
+
+        emailInput.addEventListener('blur', function() {
+            const value = this.value.trim();
+            const errorEl = document.getElementById('emailError');
+            
+            if (value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+                this.classList.add('is-invalid');
+                errorEl.textContent = '请输入正确的邮箱地址';
+            } else {
+                this.classList.remove('is-invalid');
+                errorEl.textContent = '';
+            }
+        });
+
+        passwordInput.addEventListener('input', function() {
+            const value = this.value;
+            let strength = 0;
+            
+            if (value.length >= 6) strength++;
+            if (value.length >= 10) strength++;
+            if (/[A-Z]/.test(value)) strength++;
+            if (/[0-9]/.test(value)) strength++;
+            if (/[^A-Za-z0-9]/.test(value)) strength++;
+
+            passwordStrength.className = 'password-strength-bar';
+            if (strength <= 2) {
+                passwordStrength.classList.add('weak');
+            } else if (strength <= 3) {
+                passwordStrength.classList.add('medium');
+            } else {
+                passwordStrength.classList.add('strong');
+            }
+        });
+
+        confirmPasswordInput.addEventListener('blur', function() {
+            const errorEl = document.getElementById('confirmPasswordError');
+            
+            if (this.value && this.value !== passwordInput.value) {
+                this.classList.add('is-invalid');
+                errorEl.textContent = '两次输入的密码不一致';
+            } else {
+                this.classList.remove('is-invalid');
+                errorEl.textContent = '';
+            }
+        });
+
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const username = usernameInput.value.trim();
+            const phone = phoneInput.value.trim();
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+            const confirmPassword = confirmPasswordInput.value;
+            const agree = document.getElementById('agree').checked;
+            const registerBtn = document.getElementById('registerBtn');
+
+            if (!username || !phone || !email || !password || !confirmPassword) {
+                Utils.showMessage('请填写所有必填项', 'warning');
+                return;
+            }
+
+            if (!/^[a-zA-Z0-9_]{4,20}$/.test(username)) {
+                Utils.showMessage('用户名格式不正确', 'warning');
+                return;
+            }
+
+            if (!/^1[3-9]\d{9}$/.test(phone)) {
+                Utils.showMessage('手机号格式不正确', 'warning');
+                return;
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                Utils.showMessage('邮箱格式不正确', 'warning');
+                return;
+            }
+
+            if (password.length < 6) {
+                Utils.showMessage('密码至少需要6位', 'warning');
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                Utils.showMessage('两次输入的密码不一致', 'warning');
+                return;
+            }
+
+            if (!agree) {
+                Utils.showMessage('请阅读并同意用户协议', 'warning');
+                return;
+            }
+
+            registerBtn.classList.add('loading');
+            registerBtn.disabled = true;
+
+            try {
+                const result = await Api.user.register({
+                    username,
+                    phone,
+                    email,
+                    password
+                });
+
+                if (result.code === 200) {
+                    Utils.showMessage('注册成功！请登录', 'success');
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 1500);
+                } else {
+                    Utils.showMessage(result.message || '注册失败，请重试', 'error');
+                }
+            } catch (error) {
+                console.error('真实的请求报错信息：', error);
+                Utils.showMessage('网络错误: ' + (error.message || '请稍后重试'), 'error');
+            } finally {
+                registerBtn.classList.remove('loading');
+                registerBtn.disabled = false;
+            }
+        });
+
+        if (Api.token) {
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

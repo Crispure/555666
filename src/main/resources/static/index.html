@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店拼房 - 找室友，省房费</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/index.css">
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <main class="main-content">
+        <!-- Hero横幅区域 -->
+        <section class="hero-banner">
+            <div class="hero-content">
+                <h1 class="hero-title">找室友，省房费，旅途更精彩</h1>
+                <p class="hero-subtitle">安全匹配 · 实名认证 · 信用保障</p>
+                
+                <!-- 搜索表单 -->
+                <form class="search-form" id="searchForm">
+                    <div class="form-group">
+                        <label class="form-label">目的地城市</label>
+                        <select class="form-control form-select" name="city" id="citySelect">
+                            <option value="">选择城市</option>
+                            <option value="北京">北京</option>
+                            <option value="上海">上海</option>
+                            <option value="广州">广州</option>
+                            <option value="深圳">深圳</option>
+                            <option value="杭州">杭州</option>
+                            <option value="成都">成都</option>
+                            <option value="西安">西安</option>
+                            <option value="三亚">三亚</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">入住日期</label>
+                        <input type="date" class="form-control" name="checkInDate" id="checkInDate">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">退房日期</label>
+                        <input type="date" class="form-control" name="checkOutDate" id="checkOutDate">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        🔍 搜索房间
+                    </button>
+                </form>
+                
+                <!-- 统计数据 -->
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <span class="stat-number">1,000+</span>
+                        <span class="stat-label">合作酒店</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">50,000+</span>
+                        <span class="stat-label">成功拼房</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-number">98%</span>
+                        <span class="stat-label">满意度</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 推荐酒店 -->
+        <section class="section">
+            <h2 class="section-title">推荐酒店</h2>
+            <p class="section-subtitle">精选热门酒店，品质住宿体验</p>
+            
+            <div class="hotel-grid" id="hotelGrid">
+                <!-- 酒店卡片将通过JS动态渲染 -->
+            </div>
+        </section>
+
+        <!-- 特色功能 -->
+        <section class="features-section">
+            <h2 class="section-title">为什么选择我们</h2>
+            <p class="section-subtitle">安全、便捷、省心的拼房体验</p>
+            
+            <div class="features-grid">
+                <div class="feature-item">
+                    <div class="feature-icon">🔒</div>
+                    <h3 class="feature-title">安全认证</h3>
+                    <p class="feature-desc">实名认证 + 信用体系，确保每一位用户真实可靠</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">🎯</div>
+                    <h3 class="feature-title">智能匹配</h3>
+                    <p class="feature-desc">基于兴趣标签的智能算法，找到最合适的室友</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">💰</div>
+                    <h3 class="feature-title">省钱实惠</h3>
+                    <p class="feature-desc">拼房分摊房费，让旅途更加经济实惠</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">💬</div>
+                    <h3 class="feature-title">社交互动</h3>
+                    <p class="feature-desc">拼房广场分享旅行心得，结识志同道合的朋友</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="footer"></div>
+
+    <script src="js/common.js"></script>
+    <script>
+        // 渲染酒店卡片
+        function renderHotels(hotels) {
+            const grid = document.getElementById('hotelGrid');
+            grid.innerHTML = hotels.map(hotel => `
+                <div class="hotel-card" onclick="goToHotelDetail(${hotel.hotelId})">
+                    <div class="hotel-card-image">
+                        <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=400" alt="${hotel.hotelName}" loading="lazy">
+                        <span class="hotel-card-badge">${hotel.starLevel}星级</span>
+                    </div>
+                    <div class="hotel-card-body">
+                        <h3 class="hotel-card-title">${hotel.hotelName}</h3>
+                        <div class="hotel-card-location">
+                            <span>📍</span>
+                            <span>${hotel.address}</span>
+                        </div>
+                        <div class="hotel-card-tags">
+                            <span class="tag">${hotel.city}</span>
+                            <span class="tag">${hotel.starLevel}星级</span>
+                        </div>
+                        <div class="hotel-card-footer">
+                            <div class="hotel-card-price">
+                                ¥${hotel.minPrice || 0}<span>/晚起</span>
+                            </div>
+                            <div class="hotel-card-rating">
+                                <span>⭐</span>
+                                <span>4.5</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 跳转到酒店详情
+        function goToHotelDetail(hotelId) {
+            window.location.href = `hotel-detail.html?id=${hotelId}`;
+        }
+
+        // 搜索表单提交
+        document.getElementById('searchForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const city = document.getElementById('citySelect').value;
+            const checkInDate = document.getElementById('checkInDate').value;
+            const checkOutDate = document.getElementById('checkOutDate').value;
+
+            if (!city) {
+                Utils.showMessage('请选择目的地城市', 'warning');
+                return;
+            }
+
+            if (!checkInDate || !checkOutDate) {
+                Utils.showMessage('请选择入住和退房日期', 'warning');
+                return;
+            }
+
+            if (new Date(checkInDate) >= new Date(checkOutDate)) {
+                Utils.showMessage('退房日期必须晚于入住日期', 'warning');
+                return;
+            }
+
+            window.location.href = `hotel-detail.html?city=${encodeURIComponent(city)}&checkIn=${checkInDate}&checkOut=${checkOutDate}`;
+        });
+
+        // 设置默认日期
+        function setDefaultDates() {
+            const today = new Date();
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            const dayAfter = new Date(today);
+            dayAfter.setDate(dayAfter.getDate() + 2);
+
+            document.getElementById('checkInDate').value = tomorrow.toISOString().split('T')[0];
+            document.getElementById('checkOutDate').value = dayAfter.toISOString().split('T')[0];
+        }
+
+        // 加载酒店数据
+        async function loadHotels() {
+            try {
+                const result = await Api.hotel.getList({});
+                if (result.code === 200) {
+                    const hotels = result.data.records;
+                    renderHotels(hotels);
+                } else {
+                    Utils.showMessage('加载酒店失败', 'error');
+                }
+            } catch (error) {
+                console.error('加载酒店失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        // 页面初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            setDefaultDates();
+            loadHotels();
+        });
+    </script>
+</body>
+</html>

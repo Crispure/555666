@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酒店详情 - 酒店拼房</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/hotel-detail.css">
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <main class="hotel-detail-page">
+        <!-- 酒店头部信息 -->
+        <div class="hotel-header">
+            <div class="hotel-header-content">
+                <div class="hotel-info">
+                    <h1 id="hotelName">北京王府井希尔顿酒店</h1>
+                    <div class="location">
+                        <span>📍</span>
+                        <span id="hotelAddress">东城区王府井大街255号</span>
+                    </div>
+                    <div class="rating">
+                        <span class="rating-score" id="hotelRating">4.8</span>
+                        <span class="rating-text">非常棒 · 2,368条评价</span>
+                    </div>
+                </div>
+                <div class="hotel-actions">
+                    <button class="btn btn-outline" onclick="collectHotel()">
+                        <span>❤️</span> 收藏
+                    </button>
+                    <button class="btn btn-primary" onclick="shareHotel()">
+                        <span>📤</span> 分享
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 酒店图片相册 -->
+        <div class="hotel-gallery">
+            <div class="gallery-main">
+                <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800" 
+                     alt="酒店主图" id="mainImage" onclick="openGallery()">
+                <div class="gallery-thumbs">
+                    <img src="https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=400" alt="酒店图片">
+                    <img src="https://images.unsplash.com/photo-1590490360182-c33d57733427?w=400" alt="酒店图片">
+                </div>
+            </div>
+        </div>
+
+        <!-- 酒店设施 -->
+        <div class="hotel-facilities">
+            <div class="facilities-content">
+                <h2 class="facilities-title">酒店设施</h2>
+                <div class="facilities-list">
+                    <div class="facility-item">
+                        <span>📶</span>
+                        <span>免费WiFi</span>
+                    </div>
+                    <div class="facility-item">
+                        <span>🅿️</span>
+                        <span>免费停车</span>
+                    </div>
+                    <div class="facility-item">
+                        <span>🏊</span>
+                        <span>室内泳池</span>
+                    </div>
+                    <div class="facility-item">
+                        <span>🏋️</span>
+                        <span>健身中心</span>
+                    </div>
+                    <div class="facility-item">
+                        <span>🍽️</span>
+                        <span>餐厅</span>
+                    </div>
+                    <div class="facility-item">
+                        <span>🛎️</span>
+                        <span>客房服务</span>
+                    </div>
+                    <div class="facility-item">
+                        <span>🧳</span>
+                        <span>行李寄存</span>
+                    </div>
+                    <div class="facility-item">
+                        <span>🚗</span>
+                        <span>接机服务</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 房间列表 -->
+        <div class="rooms-section">
+            <h2 class="rooms-title">可拼房房间</h2>
+            <div class="rooms-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>房型</th>
+                            <th>床型</th>
+                            <th>可住人数</th>
+                            <th>房价</th>
+                            <th>拼房状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="roomsTableBody">
+                        <!-- 房间数据将通过JS动态渲染 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- 发起拼房模态框 -->
+    <div class="modal-overlay match-modal" id="matchModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>发起拼房请求</h3>
+                <button class="modal-close" onclick="closeMatchModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="room-info" id="selectedRoomInfo">
+                    <h4>豪华大床房</h4>
+                    <p>¥688/晚 · 可住2人</p>
+                </div>
+
+                <div class="date-inputs">
+                    <div class="form-group">
+                        <label class="form-label">入住日期</label>
+                        <input type="date" class="form-control" id="matchCheckIn">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">退房日期</label>
+                        <input type="date" class="form-control" id="matchCheckOut">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">对室友的性别要求</label>
+                    <div class="gender-options">
+                        <label class="gender-option" data-value="0">
+                            <input type="radio" name="gender" value="0">
+                            <div class="icon">🚻</div>
+                            <div class="label">不限</div>
+                        </label>
+                        <label class="gender-option" data-value="1">
+                            <input type="radio" name="gender" value="1">
+                            <div class="icon">👨</div>
+                            <div class="label">男</div>
+                        </label>
+                        <label class="gender-option" data-value="2">
+                            <input type="radio" name="gender" value="2">
+                            <div class="icon">👩</div>
+                            <div class="label">女</div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">备注信息（选填）</label>
+                    <textarea class="form-control" id="matchRemark" rows="3" 
+                              placeholder="可以介绍一下自己，或者对室友的期望..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeMatchModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitMatchRequest()">提交请求</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="footer"></div>
+
+    <script src="js/common.js"></script>
+    <script>
+        let currentRoom = null;
+        let hotelId = null;
+        let rooms = [];
+
+        function renderRooms(rooms) {
+            const tbody = document.getElementById('roomsTableBody');
+            tbody.innerHTML = rooms.map(room => `
+                <tr>
+                    <td>
+                        <div class="room-type">${room.roomType}</div>
+                        <div class="room-desc">${room.description || ''}</div>
+                    </td>
+                    <td>${room.roomType.includes('双床') ? '双床' : '大床'}</td>
+                    <td>${room.currentPeople}/${room.maxPeople}人</td>
+                    <td>
+                        <div class="room-price">¥${room.price}<span>/晚</span></div>
+                    </td>
+                    <td>
+                        <span class="room-status ${room.status === 0 ? 'available' : 'full'}">
+                            ${room.status === 0 ? '可拼房' : '已满房'}
+                        </span>
+                    </td>
+                    <td>
+                        ${room.status === 0 
+                            ? `<button class="btn btn-primary btn-sm" onclick="openMatchModal(${room.roomId})">
+                                发起拼房
+                               </button>`
+                            : '<button class="btn btn-secondary btn-sm" disabled>已满房</button>'
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openMatchModal(roomId) {
+            if (!Utils.checkLogin()) return;
+
+            currentRoom = rooms.find(r => r.roomId === roomId);
+            if (!currentRoom) return;
+
+            document.getElementById('selectedRoomInfo').innerHTML = `
+                <h4>${currentRoom.roomType}</h4>
+                <p>¥${currentRoom.price}/晚 · 可住${currentRoom.maxPeople}人 · ${currentRoom.description || ''}</p>
+            `;
+
+            const urlParams = new URLSearchParams(window.location.search);
+            document.getElementById('matchCheckIn').value = urlParams.get('checkIn') || '';
+            document.getElementById('matchCheckOut').value = urlParams.get('checkOut') || '';
+
+            document.querySelectorAll('.gender-option').forEach(opt => {
+                opt.classList.remove('active');
+            });
+            document.querySelector('.gender-option[data-value="0"]').classList.add('active');
+            document.querySelector('input[name="gender"][value="0"]').checked = true;
+
+            document.getElementById('matchModal').classList.add('active');
+        }
+
+        function closeMatchModal() {
+            document.getElementById('matchModal').classList.remove('active');
+            currentRoom = null;
+        }
+
+        document.querySelectorAll('.gender-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.gender-option').forEach(opt => {
+                    opt.classList.remove('active');
+                });
+                this.classList.add('active');
+                this.querySelector('input').checked = true;
+            });
+        });
+
+        async function submitMatchRequest() {
+            const checkInDate = document.getElementById('matchCheckIn').value;
+            const checkOutDate = document.getElementById('matchCheckOut').value;
+            const genderRequirement = document.querySelector('input[name="gender"]:checked').value;
+            const remark = document.getElementById('matchRemark').value;
+
+            if (!checkInDate || !checkOutDate) {
+                Utils.showMessage('请选择入住和退房日期', 'warning');
+                return;
+            }
+
+            if (new Date(checkInDate) >= new Date(checkOutDate)) {
+                Utils.showMessage('退房日期必须晚于入住日期', 'warning');
+                return;
+            }
+
+            try {
+                const result = await Api.match.createRequest({
+                    roomId: currentRoom.roomId,
+                    checkInDate,
+                    checkOutDate,
+                    genderRequirement: parseInt(genderRequirement),
+                    remark
+                });
+
+                if (result.code === 200) {
+                    Utils.showMessage('拼房请求已提交！', 'success');
+                    closeMatchModal();
+                    window.location.href = `index.html`;
+                } else {
+                    Utils.showMessage(result.message || '提交失败，请重试', 'error');
+                }
+            } catch (error) {
+                console.error('提交拼房请求失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        function collectHotel() {
+            if (!Utils.checkLogin()) return;
+            Utils.showMessage('收藏成功！', 'success');
+        }
+
+        function shareHotel() {
+            Utils.showMessage('分享功能开发中...', 'info');
+        }
+
+        function openGallery() {
+            Utils.showMessage('图片画廊功能开发中...', 'info');
+        }
+
+        async function loadHotelData() {
+            const urlParams = new URLSearchParams(window.location.search);
+            hotelId = urlParams.get('id');
+
+            if (!hotelId) {
+                Utils.showMessage('酒店不存在', 'error');
+                return;
+            }
+
+            try {
+                // 加载酒店详情
+                const hotelResult = await Api.hotel.getById(hotelId);
+                if (hotelResult.code === 200) {
+                    const hotel = hotelResult.data;
+                    document.getElementById('hotelName').textContent = hotel.hotelName;
+                    document.getElementById('hotelAddress').textContent = hotel.address;
+                    document.getElementById('hotelRating').textContent = '4.5';
+                } else {
+                    Utils.showMessage('加载酒店详情失败', 'error');
+                }
+
+                // 加载房间列表
+                const roomsResult = await Api.room.search({ hotelId });
+                if (roomsResult.code === 200) {
+                    rooms = roomsResult.data.records;
+                    renderRooms(rooms);
+                } else {
+                    Utils.showMessage('加载房间列表失败', 'error');
+                }
+            } catch (error) {
+                console.error('加载酒店数据失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadHotelData();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 酒店拼房</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+    <!-- 左侧玩偶 -->
+    <div class="mouse-follower left" id="leftMascot">
+        <div class="mascot-body">
+            <div class="mascot-face">🐱</div>
+            <div class="mascot-message">欢迎回来~</div>
+        </div>
+    </div>
+    
+    <!-- 右侧玩偶 -->
+    <div class="mouse-follower right" id="rightMascot">
+        <div class="mascot-body">
+            <div class="mascot-face">🐶</div>
+            <div class="mascot-message">想你了!</div>
+        </div>
+    </div>
+
+    <div class="auth-page">
+        <div class="auth-container">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <div class="auth-logo">🏨</div>
+                    <h1 class="auth-title">欢迎回来</h1>
+                    <p class="auth-subtitle">登录您的账户，开启拼房之旅</p>
+                </div>
+
+                <form class="auth-form" id="loginForm">
+                    <div class="form-group">
+                        <label class="form-label">用户名 / 手机号</label>
+                        <input type="text" class="form-control" name="username" id="username" 
+                               placeholder="请输入用户名或手机号" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">密码</label>
+                        <input type="password" class="form-control" name="password" id="password" 
+                               placeholder="请输入密码" required>
+                    </div>
+
+                    <div class="auth-options">
+                        <label class="auth-remember">
+                            <input type="checkbox" name="remember" id="remember">
+                            <span>记住我</span>
+                        </label>
+                        <a href="reset-password.html" class="auth-forgot">忘记密码？</a>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="loginBtn">登 录</button>
+                </form>
+
+                <div class="auth-divider">
+                    <span>或使用以下方式登录</span>
+                </div>
+
+                <div class="auth-social">
+                    <button class="btn-social" onclick="socialLogin('wechat')">
+                        <span>💬</span>
+                        <span>微信登录</span>
+                    </button>
+                    <button class="btn-social" onclick="socialLogin('qq')">
+                        <span>🐧</span>
+                        <span>QQ登录</span>
+                    </button>
+                </div>
+
+                <div class="auth-footer">
+                    还没有账户？<a href="register.html">立即注册</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/common.js"></script>
+    <script>
+        // 鼠标追踪玩偶
+        const leftMascot = document.getElementById('leftMascot');
+        const rightMascot = document.getElementById('rightMascot');
+        
+        document.addEventListener('mousemove', (e) => {
+            const mouseX = e.clientX;
+            const mouseY = e.clientY;
+            const windowWidth = window.innerWidth;
+            const windowHeight = window.innerHeight;
+            
+            // 左侧玩偶 - 看向鼠标
+            const leftRect = leftMascot.getBoundingClientRect();
+            const leftCenterX = leftRect.left + leftRect.width / 2;
+            const leftCenterY = leftRect.top + leftRect.height / 2;
+            
+            const leftAngleX = (mouseX - leftCenterX) / 50;
+            const leftAngleY = (mouseY - leftCenterY) / 50;
+            
+            leftMascot.style.transform = `translateY(-50%) rotateY(${leftAngleX}deg) rotateX(${-leftAngleY}deg)`;
+            
+            // 右侧玩偶 - 看向鼠标
+            const rightRect = rightMascot.getBoundingClientRect();
+            const rightCenterX = rightRect.left + rightRect.width / 2;
+            const rightCenterY = rightRect.top + rightRect.height / 2;
+            
+            const rightAngleX = (mouseX - rightCenterX) / 50;
+            const rightAngleY = (mouseY - rightCenterY) / 50;
+            
+            rightMascot.style.transform = `translateY(-50%) rotateY(${rightAngleX}deg) rotateX(${-rightAngleY}deg)`;
+        });
+
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('loginBtn');
+
+            if (!username) {
+                Utils.showMessage('请输入用户名或手机号', 'warning');
+                return;
+            }
+
+            if (!password) {
+                Utils.showMessage('请输入密码', 'warning');
+                return;
+            }
+
+            loginBtn.classList.add('loading');
+            loginBtn.disabled = true;
+
+            try {
+                const result = await Api.user.login({ username, password });
+
+                if (result.code === 200) {
+                    Api.setToken(result.data.token);
+                    Api.setUserInfo({
+                        userId: result.data.userId,
+                        username: result.data.username,
+                        role: result.data.role,
+                        avatar: result.data.avatar
+                    });
+
+                    Utils.showMessage('登录成功！', 'success');
+                    
+                    setTimeout(() => {
+                        const redirect = Utils.getQueryParam('redirect') || 'index.html';
+                        window.location.href = redirect;
+                    }, 1000);
+                } else {
+                    Utils.showMessage(result.message || '登录失败，请重试', 'error');
+                }
+            } catch (error) {
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            } finally {
+                loginBtn.classList.remove('loading');
+                loginBtn.disabled = false;
+            }
+        });
+
+        function socialLogin(platform) {
+            Utils.showMessage(`${platform === 'wechat' ? '微信' : 'QQ'}登录功能开发中...`, 'info');
+        }
+
+        if (Api.token) {
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
