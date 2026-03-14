@@ -13,9 +13,20 @@
     <main class="main-content">
         <div class="matches-container">
             <div class="page-header">
-                <h1>我的拼房</h1>
-                <p>管理您的拼房请求和匹配记录</p>
+            <h1>我的拼房</h1>
+            <p>管理您的拼房请求和匹配记录</p>
+        </div>
+        
+        <div class="credit-banner" id="creditBanner" style="display: none;">
+            <div class="credit-banner-content">
+                <div class="credit-banner-icon">⚠️</div>
+                <div class="credit-banner-text">
+                    <strong>信用分不足</strong>
+                    <p>您的信用分为 <span id="bannerCreditScore">0</span> 分，需达到 60 分才能参与拼房匹配</p>
+                </div>
+                <a href="profile.html" class="btn btn-sm btn-outline-light">查看详情</a>
             </div>
+        </div>
 
             <div class="tabs">
                 <button class="tab-btn active" data-tab="requests">我的请求</button>
@@ -95,9 +106,9 @@
                     <div class="form-group">
                         <label class="form-label">性别要求</label>
                         <select class="form-control form-select" name="genderRequirement">
-                            <option value="">不限</option>
-                            <option value="M">男</option>
-                            <option value="F">女</option>
+                            <option value="0">不限</option>
+                            <option value="1">仅限男生</option>
+                            <option value="2">仅限女生</option>
                         </select>
                     </div>
                     
@@ -121,6 +132,25 @@
         if (!Utils.checkLogin()) {
             throw new Error('Not logged in');
         }
+        
+        let userCreditScore = 80;
+        const CREDIT_THRESHOLD = 60;
+
+        async function checkCreditScore() {
+            try {
+                const result = await Api.get('/credit/score');
+                if (result.code === 200) {
+                    userCreditScore = result.data.creditScore || 80;
+                    
+                    if (userCreditScore < CREDIT_THRESHOLD) {
+                        document.getElementById('creditBanner').style.display = 'block';
+                        document.getElementById('bannerCreditScore').textContent = userCreditScore;
+                    }
+                }
+            } catch (error) {
+                console.error('检查信用分失败:', error);
+            }
+        }
 
         async function loadMyRequests() {
             const container = document.getElementById('myRequestsList');
@@ -129,8 +159,20 @@
             try {
                 const result = await Api.match.getRecommendations({ page: 1, size: 10 });
                 
-                if (result.code === 200 && result.data && result.data.records) {
-                    const requests = result.data.records;
+                if (result.code === 200 && result.data) {
+                    if (result.data.creditBlocked) {
+                        container.innerHTML = `
+                            <div class="empty-state">
+                                <div class="empty-icon">🚫</div>
+                                <p>您的信用分为 ${result.data.creditScore} 分</p>
+                                <p style="color: #666; font-size: 14px;">信用分需达到 ${result.data.threshold} 分才能发起拼房请求</p>
+                                <a href="profile.html" class="btn btn-primary">查看个人中心</a>
+                            </div>
+                        `;
+                        return;
+                    }
+                    
+                    const requests = result.data.records || [];
                     
                     if (requests.length === 0) {
                         container.innerHTML = `
@@ -253,12 +295,337 @@
             const container = document.getElementById('matchedList');
             container.innerHTML = '<div class="loading">加载中...</div>';
             
-            container.innerHTML = `
-                <div class="empty-state">
-                    <div class="empty-icon">🎉</div>
-                    <p>暂无匹配记录</p>
+            try {
+                const result = await Api.get('/demand/joined');
+                
+                console.log("[排查日志-前端] 收到的完整响应:", result);
+                console.log("[排查日志-前端] result.code:", result.code);
+                console.log("[排查日志-前端] result.data:", result.data);
+                
+                if (result.code === 200 && result.data) {
+                    const demands = result.data;
+                    
+                    console.log("【排查1】后端返回的完整列表数据:", demands);
+                    console.log("[排查日志-前端] demands数组长度:", demands.length);
+                    demands.forEach((d, index) => {
+                        console.log(`[排查日志-前端] demands[${index}]: demandId=${d.demandId}, status=${d.status}, status类型=${typeof d.status}, hotelName=${d.hotelName}`);
+                    });
+                    
+                    demands.forEach((d, index) => {
+                        console.log("【排查2】当前项的状态值是:", d.status, " 我们期望比对的值是:", 1, " 类型:", typeof d.status);
+                    });
+                    
+                    const matchedDemands = demands.filter(d => d.status == 1);
+                    const pendingDemands = demands.filter(d => d.status == 0);
+                    
+                    console.log("[排查日志-前端] 过滤后 matchedDemands数量:", matchedDemands.length);
+                    console.log("[排查日志-前端] 过滤后 pendingDemands数量:", pendingDemands.length);
+                    console.log("[排查日志-前端] matchedDemands内容:", matchedDemands);
+                    console.log("[排查日志-前端] pendingDemands内容:", pendingDemands);
+                    
+                    let html = '';
+                    
+                    if (pendingDemands.length > 0) {
+                        html += `
+                            <div class="pending-section" style="margin-bottom: 24px;">
+                                <h3 style="color: #ff9800; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                                    ⏳ 等待匹配中 (${pendingDemands.length})
+                                </h3>
+                                ${pendingDemands.map(demand => `
+                                    <div class="request-card" style="border-left: 4px solid #ff9800;">
+                                        <div class="request-header">
+                                            <h3>🏨 ${demand.hotelName || '酒店'}</h3>
+                                            <span class="status-badge pending">等待匹配</span>
+                                        </div>
+                                        <div class="request-body">
+                                            <div class="info-row">
+                                                <span class="label">房型：</span>
+                                                <span>${demand.roomType || '标准间'}</span>
+                                            </div>
+                                            <div class="info-row">
+                                                <span class="label">入住日期：</span>
+                                                <span>${formatDate(demand.checkInDate)} - ${formatDate(demand.checkOutDate)}</span>
+                                            </div>
+                                            <div class="info-row">
+                                                <span class="label">当前人数：</span>
+                                                <span style="color: #ff9800; font-weight: 500;">${demand.currentPeople || 1}/${demand.maxPeople || 2}人</span>
+                                                <span style="color: #666; font-size: 12px; margin-left: 8px;">(还需${(demand.minPeople || 2) - (demand.currentPeople || 1)}人即可匹配)</span>
+                                            </div>
+                                        </div>
+                                        <div class="request-footer">
+                                            <span class="time">${formatTime(demand.createTime)}</span>
+                                            <a href="demands.html" class="btn btn-sm btn-secondary">去邀请更多伙伴</a>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                    }
+                    
+                    if (matchedDemands.length === 0 && pendingDemands.length === 0) {
+                        html = `
+                            <div class="empty-state">
+                                <div class="empty-icon">🎉</div>
+                                <p>暂无匹配记录</p>
+                                <a href="demands.html" class="btn btn-primary">去需求池找拼房</a>
+                            </div>
+                        `;
+                    } else if (matchedDemands.length === 0) {
+                        html += `
+                            <div class="empty-state" style="background: #f8f9fa; padding: 20px; border-radius: 8px;">
+                                <p style="color: #666;">暂无已匹配的拼房记录</p>
+                                <p style="color: #999; font-size: 13px;">等待更多人加入后即可自动匹配</p>
+                            </div>
+                        `;
+                    } else {
+                        html += `
+                            <h3 style="color: #27ae60; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                                ✅ 已匹配成功 (${matchedDemands.length})
+                            </h3>
+                        `;
+                        html += matchedDemands.map(demand => `
+                            <div class="request-card matched" style="border-left: 4px solid #27ae60;">
+                                <div class="request-header">
+                                    <h3>🏨 ${demand.hotelName || '酒店'}</h3>
+                                    <span class="status-badge matched">✓ 已匹配</span>
+                                </div>
+                                <div class="request-body">
+                                    <div class="info-row">
+                                        <span class="label">房型：</span>
+                                        <span>${demand.roomType || '标准间'}</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="label">入住日期：</span>
+                                        <span style="color: #27ae60; font-weight: 500;">${formatDate(demand.checkInDate)} - ${formatDate(demand.checkOutDate)}</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="label">拼房人数：</span>
+                                        <span style="color: #27ae60; font-weight: 500;">${demand.currentPeople || 1}/${demand.maxPeople || 2}人</span>
+                                    </div>
+                                    <div class="info-row">
+                                        <span class="label">性别要求：</span>
+                                        <span>${getGenderText(demand.genderRequirement)}</span>
+                                    </div>
+                                    ${demand.remark ? `
+                                        <div class="info-row">
+                                            <span class="label">备注：</span>
+                                            <span style="color: #666;">${demand.remark}</span>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                                <div class="request-footer">
+                                    <span class="time">${formatTime(demand.createTime)}</span>
+                                    <div style="display: flex; gap: 8px;">
+                                        <button class="btn btn-sm btn-secondary" onclick="viewParticipants(${demand.demandId})">查看伙伴</button>
+                                        <button class="btn btn-sm btn-primary" onclick="contactPartners(${demand.demandId})">联系伙伴</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                    
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<div class="error-state">加载失败</div>';
+                }
+            } catch (error) {
+                console.error('加载匹配列表失败:', error);
+                container.innerHTML = '<div class="error-state">网络错误</div>';
+            }
+        }
+        
+        async function contactPartners(demandId) {
+            try {
+                const result = await Api.get(`/message/demand/${demandId}`);
+                if (result.code === 200 && result.data) {
+                    const { messages, participants, demand } = result.data;
+                    showChatModal(demandId, demand, participants, messages);
+                }
+            } catch (error) {
+                console.error('加载聊天失败:', error);
+                Utils.showMessage('加载失败', 'error');
+            }
+        }
+        
+        function showChatModal(demandId, demand, participants, messages) {
+            const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+            const otherParticipants = participants.filter(p => p.userId !== currentUserId && p.status !== 2);
+            
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay active';
+            modal.id = 'chatModal';
+            modal.innerHTML = `
+                <div class="modal" style="max-width: 600px; height: 70vh; display: flex; flex-direction: column;">
+                    <div class="modal-header" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white;">
+                        <h3>💬 ${demand.hotelName || '酒店'} - 拼房群聊</h3>
+                        <button class="modal-close" onclick="closeChatModal()" style="color: white;">✕</button>
+                    </div>
+                    <div class="modal-body" style="flex: 1; overflow: hidden; display: flex; flex-direction: column; padding: 0;">
+                        <div class="chat-participants" style="padding: 12px; background: #f8f9fa; border-bottom: 1px solid #e0e0e0;">
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <span style="color: #666; font-size: 13px;">参与者：</span>
+                                ${participants.filter(p => p.status !== 2).map(p => `
+                                    <span style="background: white; padding: 4px 10px; border-radius: 12px; font-size: 12px; border: 1px solid #e0e0e0;">
+                                        ${p.username || '用户'} ${p.userId === demand.userId ? '(发起人)' : ''}
+                                    </span>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div id="chatMessages" class="chat-messages" style="flex: 1; overflow-y: auto; padding: 16px; background: #f5f5f5;">
+                            ${renderMessages(messages, currentUserId)}
+                        </div>
+                        <div class="chat-input" style="padding: 12px; background: white; border-top: 1px solid #e0e0e0;">
+                            <div style="display: flex; gap: 8px;">
+                                <input type="text" id="chatInput" class="form-control" placeholder="输入消息..." style="flex: 1;" onkeypress="handleChatKeypress(event, ${demandId})">
+                                <button class="btn btn-primary" onclick="sendChatMessage(${demandId})">发送</button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             `;
+            document.body.appendChild(modal);
+            
+            const messagesContainer = document.getElementById('chatMessages');
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        function renderMessages(messages, currentUserId) {
+            if (!messages || messages.length === 0) {
+                return `
+                    <div style="text-align: center; color: #999; padding: 20px;">
+                        <p>暂无消息，发送第一条消息开始聊天吧！</p>
+                    </div>
+                `;
+            }
+            
+            return messages.map(msg => {
+                const isMine = msg.senderId === currentUserId;
+                const time = msg.createTime ? new Date(msg.createTime).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+                return `
+                    <div class="message ${isMine ? 'message-mine' : 'message-other'}" style="display: flex; margin-bottom: 12px; ${isMine ? 'justify-content: flex-end;' : ''}">
+                        <div style="max-width: 70%; ${isMine ? 'order: 1;' : ''}">
+                            <div style="font-size: 12px; color: #666; margin-bottom: 4px; ${isMine ? 'text-align: right;' : ''}">
+                                ${isMine ? '我' : (msg.senderName || '用户')} · ${time}
+                            </div>
+                            <div style="background: ${isMine ? '#667eea' : 'white'}; color: ${isMine ? 'white' : '#333'}; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+                                ${escapeHtml(msg.content)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function handleChatKeypress(event, demandId) {
+            if (event.key === 'Enter') {
+                sendChatMessage(demandId);
+            }
+        }
+        
+        async function sendChatMessage(demandId) {
+            const input = document.getElementById('chatInput');
+            const content = input.value.trim();
+            
+            if (!content) return;
+            
+            try {
+                const result = await Api.post('/message/send', {
+                    demandId: demandId,
+                    content: content
+                });
+                
+                if (result.code === 200) {
+                    input.value = '';
+                    const messagesContainer = document.getElementById('chatMessages');
+                    const currentUserId = parseInt(localStorage.getItem('userId') || '0');
+                    
+                    const msgHtml = `
+                        <div class="message message-mine" style="display: flex; margin-bottom: 12px; justify-content: flex-end;">
+                            <div style="max-width: 70%; order: 1;">
+                                <div style="font-size: 12px; color: #666; margin-bottom: 4px; text-align: right;">
+                                    我 · 刚刚
+                                </div>
+                                <div style="background: #667eea; color: white; padding: 10px 14px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1);">
+                                    ${escapeHtml(content)}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    messagesContainer.insertAdjacentHTML('beforeend', msgHtml);
+                    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                } else {
+                    Utils.showMessage(result.message || '发送失败', 'error');
+                }
+            } catch (error) {
+                console.error('发送消息失败:', error);
+                Utils.showMessage('发送失败', 'error');
+            }
+        }
+        
+        function closeChatModal() {
+            const modal = document.getElementById('chatModal');
+            if (modal) modal.remove();
+        }
+        
+        function startChat(userId) {
+            window.location.href = `messages.html?userId=${userId}`;
+        }
+        
+        async function viewParticipants(demandId) {
+            try {
+                const result = await Api.get(`/demand/${demandId}`);
+                if (result.code === 200 && result.data) {
+                    const demand = result.data;
+                    const participants = demand.participants || [];
+                    
+                    const modal = document.createElement('div');
+                    modal.className = 'modal-overlay active';
+                    modal.innerHTML = `
+                        <div class="modal">
+                            <div class="modal-header">
+                                <h3>拼房伙伴列表</h3>
+                                <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">✕</button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="participants-list">
+                                    ${participants.map(p => `
+                                        <div class="participant-item">
+                                            <div class="participant-avatar">${(p.username || '用').charAt(0).toUpperCase()}</div>
+                                            <div class="participant-info">
+                                                <div class="participant-name">${p.username || '用户'}</div>
+                                                <div class="participant-credit">信用分: ${p.creditScore || 80}</div>
+                                            </div>
+                                            <span class="participant-status ${p.status === 1 ? 'confirmed' : 'pending'}">
+                                                ${p.status === 1 ? '已确认' : '待确认'}
+                                            </span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    document.body.appendChild(modal);
+                }
+            } catch (error) {
+                console.error('加载参与者失败:', error);
+                Utils.showMessage('加载失败', 'error');
+            }
+        }
+        
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            return dateStr.substring(0, 10);
+        }
+        
+        function formatTime(timeStr) {
+            if (!timeStr) return '';
+            return timeStr.substring(0, 16).replace('T', ' ');
         }
 
         function getStatusClass(status) {
@@ -282,8 +649,9 @@
         }
 
         function getGenderText(gender) {
-            if (!gender) return '不限';
-            return gender === 'M' ? '男' : '女';
+            if (gender === 1) return '仅限男生';
+            if (gender === 2) return '仅限女生';
+            return '不限';
         }
 
         async function showCreateRequestModal() {
@@ -345,7 +713,7 @@
                 roomId: parseInt(formData.get('roomId')),
                 checkInDate: formData.get('checkInDate'),
                 checkOutDate: formData.get('checkOutDate'),
-                genderRequirement: formData.get('genderRequirement') || null,
+                genderRequirement: formData.get('genderRequirement') ? parseInt(formData.get('genderRequirement')) : null,
                 remark: formData.get('remark') || null
             };
             
@@ -420,9 +788,16 @@
         });
 
         document.addEventListener('DOMContentLoaded', () => {
+            checkCreditScore();
             loadMyRequests();
             loadReceivedRequests();
             loadMatchedRequests();
+            
+            // 检查URL参数，如果需要则打开发布模态框
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('action') === 'create') {
+                showCreateRequestModal();
+            }
         });
     </script>
 </body>

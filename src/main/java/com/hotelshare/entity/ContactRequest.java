@@ -15,6 +15,7 @@ public class ContactRequest {
     private Integer userId;
     private String message;
     private String contactInfo;
+    private String contactInfoEncrypted;
     private Integer status;
     private Date createTime;
     private Date updateTime;

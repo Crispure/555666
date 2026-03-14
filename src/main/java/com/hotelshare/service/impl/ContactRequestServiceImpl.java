@@ -7,8 +7,10 @@ import com.hotelshare.entity.ShareRequest;
 import com.hotelshare.entity.User;
 import com.hotelshare.mapper.ContactRequestMapper;
 import com.hotelshare.service.ContactRequestService;
+import com.hotelshare.service.NotificationService;
 import com.hotelshare.service.ShareRequestService;
 import com.hotelshare.service.UserService;
+import com.hotelshare.util.EncryptionUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +27,9 @@ public class ContactRequestServiceImpl extends ServiceImpl<ContactRequestMapper,
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private NotificationService notificationService;
 
     @Override
     public List<Map<String, Object>> getReceivedContacts(Integer userId) {
@@ -50,7 +55,21 @@ public class ContactRequestServiceImpl extends ServiceImpl<ContactRequestMapper,
                     item.put("userId", contact.getUserId());
                     item.put("username", contactUser.getUsername());
                     item.put("message", contact.getMessage());
-                    item.put("contactInfo", contact.getContactInfo());
+                    
+                    if (contact.getStatus() == 1 && contact.getContactInfoEncrypted() != null) {
+                        try {
+                            String decrypted = EncryptionUtil.decrypt(contact.getContactInfoEncrypted());
+                            item.put("contactInfo", decrypted);
+                            item.put("contactInfoDecrypted", decrypted);
+                        } catch (Exception e) {
+                            item.put("contactInfo", "******");
+                            item.put("contactInfoDecrypted", null);
+                        }
+                    } else {
+                        item.put("contactInfo", "******");
+                        item.put("contactInfoDecrypted", null);
+                    }
+                    
                     item.put("status", contact.getStatus());
                     item.put("createTime", contact.getCreateTime());
                     result.add(item);

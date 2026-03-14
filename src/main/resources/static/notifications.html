@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>通知中心 - 酒店拼房</title>
+    <link rel="stylesheet" href="css/common.css">
+    <style>
+        .notification-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .page-header {
+            margin-bottom: 30px;
+        }
+        
+        .page-header h1 {
+            font-size: 28px;
+            color: #1f2937;
+            margin-bottom: 10px;
+        }
+        
+        .notification-actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .notification-list {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .notification-item {
+            padding: 20px;
+            border-bottom: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .notification-item:hover {
+            background: #f9fafb;
+        }
+        
+        .notification-item.unread {
+            background: #eff6ff;
+        }
+        
+        .notification-item:last-child {
+            border-bottom: none;
+        }
+        
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .notification-type {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .notification-type.type-1 {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .notification-type.type-2 {
+            background: #dcfce7;
+            color: #166534;
+        }
+        
+        .notification-type.type-3 {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .notification-time {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+        
+        .notification-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 6px;
+        }
+        
+        .notification-content {
+            font-size: 14px;
+            color: #6b7280;
+            line-height: 1.5;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+        
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+        
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .pagination button {
+            padding: 8px 16px;
+            border: 1px solid #d1d5db;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        
+        .pagination button:hover {
+            background: #f3f4f6;
+        }
+        
+        .pagination button.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+        
+        .unread-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            background: #ef4444;
+            color: white;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div id="navbar"></div>
+    
+    <main class="main-content">
+        <div class="notification-container">
+            <div class="page-header">
+                <h1>通知中心</h1>
+                <p>查看您的所有通知消息</p>
+            </div>
+            
+            <div class="notification-actions">
+                <button class="btn btn-secondary" onclick="markAllAsRead()">全部标记为已读</button>
+                <span id="unreadBadge" class="unread-badge" style="display: none;"></span>
+            </div>
+            
+            <div class="notification-list" id="notificationList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📭</div>
+                    <p>暂无通知</p>
+                </div>
+            </div>
+            
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </main>
+    
+    <div id="footer"></div>
+    
+    <script src="js/common.js"></script>
+    <script>
+        let currentPage = 1;
+        let totalPages = 1;
+        let unreadCount = 0;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!Utils.checkLogin()) return;
+            loadNotifications();
+        });
+        
+        async function loadNotifications(page = 1) {
+            currentPage = page;
+            const result = await Api.notification.getList({ current: page, size: 10 });
+            
+            if (result.code === 200) {
+                const { records, total, unreadCount: count } = result.data;
+                totalPages = Math.ceil(total / 10);
+                unreadCount = count;
+                
+                renderNotifications(records);
+                renderPagination();
+                updateUnreadBadge();
+            } else {
+                Utils.showMessage(result.message || '加载通知失败', 'error');
+            }
+        }
+        
+        function renderNotifications(notifications) {
+            const container = document.getElementById('notificationList');
+            
+            if (!notifications || notifications.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>暂无通知</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = notifications.map(n => `
+                <div class="notification-item ${n.isRead === 0 ? 'unread' : ''}" 
+                     onclick="handleNotificationClick(${n.notificationId}, ${n.relatedId}, ${n.type})">
+                    <div class="notification-header">
+                        <span class="notification-type type-${n.type}">${getTypeText(n.type)}</span>
+                        <span class="notification-time">${Utils.formatDateTime(n.createTime)}</span>
+                    </div>
+                    <div class="notification-title">${n.title}</div>
+                    <div class="notification-content">${n.content}</div>
+                </div>
+            `).join('');
+        }
+        
+        function getTypeText(type) {
+            const types = {
+                1: '联系请求',
+                2: '处理结果',
+                3: '系统通知'
+            };
+            return types[type] || '通知';
+        }
+        
+        function renderPagination() {
+            const container = document.getElementById('pagination');
+            
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            
+            if (currentPage > 1) {
+                html += `<button onclick="loadNotifications(${currentPage - 1})">上一页</button>`;
+            }
+            
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === currentPage) {
+                    html += `<button class="active">${i}</button>`;
+                } else if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 2) {
+                    html += `<button onclick="loadNotifications(${i})">${i}</button>`;
+                } else if (i === currentPage - 3 || i === currentPage + 3) {
+                    html += `<span>...</span>`;
+                }
+            }
+            
+            if (currentPage < totalPages) {
+                html += `<button onclick="loadNotifications(${currentPage + 1})">下一页</button>`;
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        async function handleNotificationClick(notificationId, relatedId, type) {
+            await Api.notification.markAsRead(notificationId);
+            loadNotifications(currentPage);
+            
+            if (type === 1 || type === 2) {
+                window.location.href = `square.html?tab=my-contacts`;
+            }
+        }
+        
+        async function markAllAsRead() {
+            const result = await Api.notification.markAllAsRead();
+            
+            if (result.code === 200) {
+                Utils.showMessage('已全部标记为已读', 'success');
+                loadNotifications(currentPage);
+            } else {
+                Utils.showMessage(result.message || '操作失败', 'error');
+            }
+        }
+        
+        function updateUnreadBadge() {
+            const badge = document.getElementById('unreadBadge');
+            if (unreadCount > 0) {
+                badge.style.display = 'inline-flex';
+                badge.textContent = unreadCount;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>

@@ -642,7 +642,7 @@
                                 <td>${hotel ? hotel.hotelName : '-'}</td>
                                 <td>${room.roomType}</td>
                                 <td>¥${room.price}</td>
-                                <td>${room.maxOccupancy}人</td>
+                                <td>${room.maxPeople}人</td>
                                 <td>${room.status === 1 ? '<span class="badge badge-success">可用</span>' : '<span class="badge badge-danger">不可用</span>'}</td>
                                 <td>
                                     <button class="btn btn-sm btn-secondary" onclick="editRoom(${room.roomId})">编辑</button>
@@ -692,11 +692,11 @@
                 hotelId: parseInt(document.getElementById('roomHotelId').value),
                 roomType: document.getElementById('roomType').value,
                 price: parseFloat(document.getElementById('roomPrice').value),
-                maxOccupancy: parseInt(document.getElementById('roomOccupancy').value),
+                maxPeople: parseInt(document.getElementById('roomOccupancy').value),
                 status: parseInt(document.getElementById('roomStatus').value)
             };
             
-            if (!data.hotelId || !data.roomType || !data.price || !data.maxOccupancy) {
+            if (!data.hotelId || !data.roomType || !data.price || !data.maxPeople) {
                 Utils.showMessage('请填写必填项', 'warning');
                 return;
             }
@@ -739,20 +739,38 @@
             const tbody = document.getElementById('ordersTableBody');
             tbody.innerHTML = '<tr><td colspan="8" class="loading">加载中...</td></tr>';
             
-            const status = document.getElementById('orderStatusFilter').value;
+            const statusFilter = document.getElementById('orderStatusFilter');
+            const status = statusFilter ? statusFilter.value : '';
+            
+            console.log("[排查日志-前端] 开始请求订单列表, page=", page, "size=", paginationState.orders.size, "status=", status);
+            console.log("[排查日志-前端] 当前Token=", Api.token ? "存在" : "不存在");
             
             try {
-                const result = await Api.admin.getOrderList({ 
+                const params = { 
                     current: page, 
-                    size: paginationState.orders.size,
-                    status: status || undefined
-                });
+                    size: paginationState.orders.size
+                };
+                // 只有当status有有效值时才添加到参数中
+                if (status && status !== '' && status !== 'undefined' && status !== 'null') {
+                    const statusInt = parseInt(status);
+                    if (!isNaN(statusInt)) {
+                        params.status = statusInt;
+                    }
+                }
+                const result = await Api.admin.getOrderList(params);
+                
+                console.log("[排查日志-前端] 订单列表响应:", result);
+                console.log("[排查日志-前端] result.code=", result.code);
+                console.log("[排查日志-前端] result.data=", result.data);
                 
                 if (result.code === 200 && result.data) {
                     const orders = result.data.records;
                     paginationState.orders.total = result.data.total;
                     
-                    if (orders.length === 0) {
+                    console.log("[排查日志-前端] orders数组长度=", orders ? orders.length : 0);
+                    console.log("[排查日志-前端] total=", result.data.total);
+                    
+                    if (!orders || orders.length === 0) {
                         tbody.innerHTML = '<tr><td colspan="8" class="empty-message">暂无订单数据</td></tr>';
                         document.getElementById('ordersPagination').innerHTML = '';
                         return;

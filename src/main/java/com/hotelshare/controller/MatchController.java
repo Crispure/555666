@@ -6,6 +6,7 @@ import com.hotelshare.dto.MatchStatusDTO;
 import com.hotelshare.entity.ShareMatch;
 import com.hotelshare.entity.ShareRequest;
 import com.hotelshare.entity.User;
+import com.hotelshare.service.CreditService;
 import com.hotelshare.service.MatchService;
 import com.hotelshare.service.ShareMatchService;
 import com.hotelshare.service.ShareRequestService;
@@ -35,10 +36,18 @@ public class MatchController {
 
     @Autowired
     private UserService userService;
+    
+    @Autowired
+    private CreditService creditService;
 
     @PostMapping("/request")
     public Result<Void> createMatchRequest(@Valid @RequestBody MatchRequestDTO requestDTO, HttpServletRequest request) {
         Integer userId = (Integer) request.getAttribute("userId");
+        
+        if (!creditService.isUserEligibleForMatching(userId)) {
+            int creditScore = creditService.getUserCreditScore(userId);
+            return Result.error("您的信用分不足（当前：" + creditScore + "分），无法发起拼房请求。信用分需达到" + CreditService.CREDIT_THRESHOLD + "分才能参与拼房。");
+        }
 
         ShareRequest shareRequest = new ShareRequest();
         shareRequest.setUserId(userId);
@@ -61,6 +70,16 @@ public class MatchController {
             @RequestParam(defaultValue = "10") Long size,
             HttpServletRequest request) {
         Integer userId = (Integer) request.getAttribute("userId");
+        
+        if (!creditService.isUserEligibleForMatching(userId)) {
+            int creditScore = creditService.getUserCreditScore(userId);
+            Map<String, Object> errorResult = new HashMap<>();
+            errorResult.put("creditBlocked", true);
+            errorResult.put("creditScore", creditScore);
+            errorResult.put("threshold", CreditService.CREDIT_THRESHOLD);
+            errorResult.put("message", "您的信用分不足（当前：" + creditScore + "分），无法查看匹配推荐。信用分需达到" + CreditService.CREDIT_THRESHOLD + "分才能参与拼房。");
+            return Result.success(errorResult);
+        }
 
         if (roomId != null && checkInDate != null && checkOutDate != null) {
             List<Map<String, Object>> recommendations = matchService.findMatches(userId, roomId, checkInDate, checkOutDate);

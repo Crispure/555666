@@ -996,3 +996,53 @@ mark {
         display: none;
     }
 }
+
+/* 收藏按钮样式 */
+.favorite-btn {
+    transition: all 0.3s ease;
+}
+
+.favorite-btn .favorite-icon {
+    font-size: 18px;
+    transition: all 0.3s ease;
+}
+
+.favorite-btn.favorited {
+    color: #f59e0b;
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.1);
+}
+
+.favorite-btn.favorited .favorite-icon {
+    color: #f59e0b;
+    animation: favoriteAnimation 0.4s ease;
+}
+
+.favorite-btn:hover {
+    transform: scale(1.05);
+}
+
+.favorite-btn:hover .favorite-icon {
+    transform: scale(1.2);
+}
+
+@keyframes favoriteAnimation {
+    0% { transform: scale(1); }
+    25% { transform: scale(1.3); }
+    50% { transform: scale(0.9); }
+    75% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+/* 帖子操作栏 */
+.post-actions-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 15px 0;
+}
+
+.post-actions-bar .btn {
+    flex: 1;
+    min-width: 100px;
+}

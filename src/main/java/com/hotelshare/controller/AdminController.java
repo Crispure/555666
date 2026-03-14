@@ -3,6 +3,8 @@ package com.hotelshare.controller;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
@@ -14,8 +16,11 @@ import com.hotelshare.entity.Order;
 import com.hotelshare.entity.Room;
 import com.hotelshare.entity.SharePost;
 import com.hotelshare.entity.User;
+import com.hotelshare.dto.ReportHandleDTO;
+import com.hotelshare.service.AdminStatsService;
 import com.hotelshare.service.HotelService;
 import com.hotelshare.service.OrderService;
+import com.hotelshare.service.ReportService;
 import com.hotelshare.service.RoomService;
 import com.hotelshare.service.SharePostService;
 import com.hotelshare.service.UserService;
@@ -25,6 +30,8 @@ import jakarta.servlet.http.HttpServletRequest;
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
+    
+    private static final Logger logger = LoggerFactory.getLogger(AdminController.class);
 
     @Autowired
     private UserService userService;
@@ -43,6 +50,12 @@ public class AdminController {
 
     @Autowired
     private SharePostService sharePostService;
+
+    @Autowired
+    private ReportService reportService;
+    
+    @Autowired
+    private AdminStatsService adminStatsService;
 
     @PostMapping("/reset-admin-password")
     public Result<String> resetAdminPassword() {
@@ -73,6 +86,59 @@ public class AdminController {
             return Result.error("无权访问");
         }
         return Result.success("管理员权限验证通过");
+    }
+
+    @GetMapping("/stats/dashboard")
+    public Result<Map<String, Object>> getDashboardStats(HttpServletRequest request) {
+        Integer role = (Integer) request.getAttribute("role");
+        if (role == null || role != 1) {
+            return Result.error("无权访问");
+        }
+        Map<String, Object> stats = adminStatsService.getDashboardStats();
+        return Result.success(stats);
+    }
+
+    @GetMapping("/stats/users")
+    public Result<Map<String, Object>> getUserStats(HttpServletRequest request) {
+        Integer role = (Integer) request.getAttribute("role");
+        if (role == null || role != 1) {
+            return Result.error("无权访问");
+        }
+        Map<String, Object> stats = adminStatsService.getUserStats();
+        return Result.success(stats);
+    }
+
+    @GetMapping("/stats/orders")
+    public Result<Map<String, Object>> getOrderStats(HttpServletRequest request) {
+        Integer role = (Integer) request.getAttribute("role");
+        if (role == null || role != 1) {
+            return Result.error("无权访问");
+        }
+        Map<String, Object> stats = adminStatsService.getOrderStats();
+        return Result.success(stats);
+    }
+
+    @GetMapping("/stats/revenue")
+    public Result<Map<String, Object>> getRevenueStats(
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            HttpServletRequest request) {
+        Integer role = (Integer) request.getAttribute("role");
+        if (role == null || role != 1) {
+            return Result.error("无权访问");
+        }
+        Map<String, Object> stats = adminStatsService.getRevenueStats(startDate, endDate);
+        return Result.success(stats);
+    }
+
+    @GetMapping("/stats/posts")
+    public Result<Map<String, Object>> getPostStats(HttpServletRequest request) {
+        Integer role = (Integer) request.getAttribute("role");
+        if (role == null || role != 1) {
+            return Result.error("无权访问");
+        }
+        Map<String, Object> stats = adminStatsService.getPostStats();
+        return Result.success(stats);
     }
 
     @GetMapping("/user/list")
@@ -170,8 +236,20 @@ public class AdminController {
             @RequestParam(defaultValue = "1") Long current,
             @RequestParam(defaultValue = "10") Long size,
             @RequestParam(required = false) Integer status) {
-        PageResult<Order> result = orderService.getOrderPage(null, current, size, status);
-        return Result.success(result);
+        
+        logger.info("[排查日志-后端] 收到获取订单列表请求, current={}, size={}, status={}", current, size, status);
+        
+        try {
+            PageResult<Order> result = orderService.getAllOrderPage(current, size, status);
+            
+            logger.info("[排查日志-后端] 查到的订单数量: {}", result != null && result.getRecords() != null ? result.getRecords().size() : 0);
+            logger.info("[排查日志-后端] 总记录数: {}", result != null ? result.getTotal() : 0);
+            
+            return Result.success(result);
+        } catch (Exception e) {
+            logger.error("[排查日志-后端] 获取订单列表失败", e);
+            return Result.error("获取订单列表失败: " + e.getMessage());
+        }
     }
 
     @PutMapping("/order/{id}/status")
@@ -200,8 +278,9 @@ public class AdminController {
     @GetMapping("/post/list")
     public Result<PageResult<SharePost>> getPostList(
             @RequestParam(defaultValue = "1") Long current,
-            @RequestParam(defaultValue = "10") Long size) {
-        PageResult<SharePost> result = sharePostService.getPostPage(current, size, null, null);
+            @RequestParam(defaultValue = "10") Long size,
+            @RequestParam(required = false) Integer hotelId) {
+        PageResult<SharePost> result = sharePostService.getPostPage(current, size, hotelId);
         return Result.success(result);
     }
 
@@ -209,5 +288,31 @@ public class AdminController {
     public Result<Void> deletePost(@PathVariable Integer id) {
         boolean deleted = sharePostService.removeById(id);
         return deleted ? Result.success() : Result.error("删除失败");
+    }
+
+    @GetMapping("/report/list")
+    public Result<PageResult<Map<String, Object>>> getReportList(
+            @RequestParam(defaultValue = "1") Long current,
+            @RequestParam(defaultValue = "10") Long size,
+            @RequestParam(required = false) Integer status) {
+        PageResult<Map<String, Object>> result = reportService.getReportPage(current, size, status);
+        return Result.success(result);
+    }
+
+    @PutMapping("/report/{id}/handle")
+    public Result<Void> handleReport(
+            @PathVariable Integer id,
+            @RequestBody ReportHandleDTO handleDTO,
+            HttpServletRequest request) {
+        Integer userId = (Integer) request.getAttribute("userId");
+        
+        boolean success = reportService.handleReport(
+            id, 
+            handleDTO.getStatus(), 
+            handleDTO.getHandleResult(), 
+            userId
+        );
+        
+        return success ? Result.success() : Result.error("处理失败");
     }
 }

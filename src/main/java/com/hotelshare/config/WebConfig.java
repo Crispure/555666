@@ -28,6 +28,8 @@ public class WebConfig implements WebMvcConfigurer {
                         "/api/post/list",
                         "/api/post/{id}",
                         "/api/post/{id}/comments",
+                        "/api/demand/search",
+                        "/api/demand/{id}",
                         "/api/upload/**",
                         "/api/test/**"
                 );

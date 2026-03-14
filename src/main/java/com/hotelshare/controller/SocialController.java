@@ -1,33 +1,41 @@
 package com.hotelshare.controller;
 
-import com.hotelshare.common.PageResult;
-import com.hotelshare.common.Result;
-import com.hotelshare.dto.CommentCreateDTO;
-import com.hotelshare.dto.PostCreateDTO;
-import com.hotelshare.entity.Comment;
-import com.hotelshare.entity.Hotel;
-import com.hotelshare.entity.SharePost;
-import com.hotelshare.entity.User;
-import com.hotelshare.service.CommentService;
-import com.hotelshare.service.HotelService;
-import com.hotelshare.service.SharePostService;
-import com.hotelshare.service.UserService;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.sql.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.hotelshare.common.PageResult;
+import com.hotelshare.common.Result;
+import com.hotelshare.dto.CommentCreateDTO;
+import com.hotelshare.dto.PostCreateDTO;
+import com.hotelshare.entity.Comment;
+import com.hotelshare.entity.SharePost;
+import com.hotelshare.entity.User;
+import com.hotelshare.service.CommentService;
+import com.hotelshare.service.HotelService;
+import com.hotelshare.service.ShareDemandService;
+import com.hotelshare.service.SharePostService;
+import com.hotelshare.service.UserService;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api")
@@ -35,6 +43,9 @@ public class SocialController {
 
     @Autowired
     private SharePostService sharePostService;
+    
+    @Autowired
+    private ShareDemandService shareDemandService;
 
     @Autowired
     private CommentService commentService;
@@ -86,14 +97,17 @@ public class SocialController {
             post.setViewCount(0);
             post.setLikeCount(0);
             post.setCommentCount(0);
-            post.setStatus(0);
+            post.setStatus(1);
+            post.setIsTop(0);
             if (createDTO.getCheckInDate() != null) {
-                post.setCheckInDate(Date.valueOf(createDTO.getCheckInDate()));
+                post.setCheckInDate(java.sql.Date.valueOf(createDTO.getCheckInDate()));
             }
             if (createDTO.getCheckOutDate() != null) {
-                post.setCheckOutDate(Date.valueOf(createDTO.getCheckOutDate()));
+                post.setCheckOutDate(java.sql.Date.valueOf(createDTO.getCheckOutDate()));
             }
-            post.setGenderRequirement(createDTO.getGenderRequirement());
+            if (createDTO.getGenderRequirement() != null) {
+                post.setGenderRequirement(createDTO.getGenderRequirement());
+            }
 
             boolean saved = sharePostService.save(post);
             if (!saved) {
@@ -110,10 +124,9 @@ public class SocialController {
     public Result<PageResult<SharePost>> getPostList(
             @RequestParam(defaultValue = "1") Long current,
             @RequestParam(defaultValue = "10") Long size,
-            @RequestParam(required = false) Integer hotelId,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) Integer hotelId) {
 
-        PageResult<SharePost> result = sharePostService.getPostPage(current, size, hotelId, keyword);
+        PageResult<SharePost> result = sharePostService.getPostPage(current, size, hotelId);
         return Result.success(result);
     }
 
@@ -130,13 +143,6 @@ public class SocialController {
         User user = userService.getById(post.getUserId());
         if (user != null) {
             post.setUsername(user.getUsername());
-        }
-        
-        if (post.getHotelId() != null) {
-            Hotel hotel = hotelService.getById(post.getHotelId());
-            if (hotel != null) {
-                post.setHotelName(hotel.getHotelName());
-            }
         }
 
         return Result.success(post);
@@ -208,6 +214,7 @@ public class SocialController {
         return Result.success(result);
     }
 
+    
     @DeleteMapping("/comment/{id}")
     public Result<Void> deleteComment(@PathVariable Integer id, HttpServletRequest request) {
         Integer userId = (Integer) request.getAttribute("userId");

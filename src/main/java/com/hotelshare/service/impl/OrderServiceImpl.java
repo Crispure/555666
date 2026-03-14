@@ -7,6 +7,8 @@ import com.hotelshare.common.PageResult;
 import com.hotelshare.entity.Order;
 import com.hotelshare.mapper.OrderMapper;
 import com.hotelshare.service.OrderService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -17,10 +19,16 @@ import java.util.Map;
 @Service
 public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements OrderService {
 
+    private static final Logger logger = LoggerFactory.getLogger(OrderServiceImpl.class);
+
     @Override
     public PageResult<Order> getOrderPage(Integer userId, Long current, Long size, Integer status) {
+        logger.info("[排查日志-Service] getOrderPage参数: userId={}, current={}, size={}, status={}", userId, current, size, status);
+        
         LambdaQueryWrapper<Order> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Order::getUserId, userId);
+        
+        logger.info("[排查日志-Service] 警告: userId为null时，wrapper.eq(Order::getUserId, null)会导致查询条件为 user_id = null，可能查不到数据！");
 
         if (status != null) {
             wrapper.eq(Order::getStatus, status);
@@ -29,6 +37,9 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
         wrapper.orderByDesc(Order::getCreateTime);
 
         Page<Order> page = page(new Page<>(current, size), wrapper);
+        
+        logger.info("[排查日志-Service] 查询结果: total={}, records={}", page.getTotal(), page.getRecords() != null ? page.getRecords().size() : 0);
+        
         return new PageResult<>(page.getTotal(), current, size, page.getRecords());
     }
 

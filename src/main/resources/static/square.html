@@ -133,6 +133,42 @@
         </div>
     </div>
 
+    <!-- 举报模态框 -->
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>举报</h3>
+                <button class="modal-close" onclick="closeReportModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <form id="reportForm">
+                    <div class="form-group">
+                        <label class="form-label">举报原因 *</label>
+                        <select class="form-control" id="reportReason" required>
+                            <option value="">请选择举报原因</option>
+                            <option value="1">垃圾信息/广告</option>
+                            <option value="2">虚假信息</option>
+                            <option value="3">骚扰行为</option>
+                            <option value="4">不当内容</option>
+                            <option value="5">欺诈行为</option>
+                            <option value="6">其他</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">详细描述（选填）</label>
+                        <textarea class="form-control" id="reportDescription" rows="4" 
+                                  placeholder="请详细描述举报原因..." maxlength="500"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeReportModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitReport()">提交举报</button>
+            </div>
+        </div>
+    </div>
+
     <div id="footer"></div>
 
     <script src="js/common.js"></script>
@@ -285,6 +321,10 @@
                     
                     document.getElementById('detailTitle').textContent = currentPost.title;
                     
+                    const isFavorited = currentPost.isFavorited || false;
+                    const favoriteIcon = isFavorited ? '★' : '☆';
+                    const favoriteClass = isFavorited ? 'favorited' : '';
+                    
                     const detailBody = document.getElementById('detailBody');
                     detailBody.innerHTML = `
                         <div class="post-detail">
@@ -318,7 +358,11 @@
                             
                             <div class="post-actions-bar">
                                 <button class="btn btn-outline" onclick="likePost(${postId})">❤️ 点赞</button>
+                                <button class="btn btn-outline favorite-btn ${favoriteClass}" id="favoriteBtn" onclick="toggleFavorite(${postId})">
+                                    <span class="favorite-icon">${favoriteIcon}</span> 收藏
+                                </button>
                                 <button class="btn btn-primary" onclick="openContactModal()">💬 联系TA</button>
+                                <button class="btn btn-secondary" onclick="openReportModal(2, ${postId}, ${currentPost.userId})">🚫 举报</button>
                             </div>
                             
                             <div class="comments-section">
@@ -352,6 +396,35 @@
                 }
             } catch (error) {
                 console.error('加载帖子详情失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
+
+        async function toggleFavorite(postId) {
+            if (!Utils.checkLogin()) return;
+            
+            try {
+                const result = await Api.posts.toggleFavorite(postId);
+                
+                if (result.code === 200) {
+                    const btn = document.getElementById('favoriteBtn');
+                    const icon = btn.querySelector('.favorite-icon');
+                    const isFavorited = result.data.isFavorited;
+                    
+                    if (isFavorited) {
+                        icon.textContent = '★';
+                        btn.classList.add('favorited');
+                    } else {
+                        icon.textContent = '☆';
+                        btn.classList.remove('favorited');
+                    }
+                    
+                    Utils.showMessage(result.data.message, 'success');
+                } else {
+                    Utils.showMessage(result.message || '操作失败', 'error');
+                }
+            } catch (error) {
+                console.error('收藏操作失败:', error);
                 Utils.showMessage('网络错误，请稍后重试', 'error');
             }
         }
@@ -784,6 +857,7 @@
                                 <div class="contact-actions">
                                     <button class="btn btn-success" onclick="handleContact(${contact.contactId}, 1)">接受</button>
                                     <button class="btn btn-danger" onclick="handleContact(${contact.contactId}, 2)">拒绝</button>
+                                    <button class="btn btn-secondary" onclick="openReportModal(1, ${contact.contactId}, ${contact.userId})">举报</button>
                                 </div>
                             ` : ''}
                         </div>
@@ -935,6 +1009,51 @@
                 document.getElementById(tabId).classList.add('active');
             });
         });
+
+        let reportTarget = { type: null, id: null, userId: null };
+
+        function openReportModal(reportType, relatedId, reportedUserId = null) {
+            if (!Utils.checkLogin()) return;
+            reportTarget = { type: reportType, id: relatedId, userId: reportedUserId };
+            document.getElementById('reportModal').classList.add('active');
+        }
+
+        function closeReportModal() {
+            document.getElementById('reportModal').classList.remove('active');
+            document.getElementById('reportReason').value = '';
+            document.getElementById('reportDescription').value = '';
+            reportTarget = { type: null, id: null, userId: null };
+        }
+
+        async function submitReport() {
+            const reason = document.getElementById('reportReason').value;
+            const description = document.getElementById('reportDescription').value.trim();
+            
+            if (!reason) {
+                Utils.showMessage('请选择举报原因', 'warning');
+                return;
+            }
+            
+            try {
+                const result = await Api.report.submit({
+                    reportType: reportTarget.type,
+                    relatedId: reportTarget.id,
+                    reportedUserId: reportTarget.userId,
+                    reason: parseInt(reason),
+                    description: description || null
+                });
+                
+                if (result.code === 200) {
+                    Utils.showMessage('举报提交成功，我们会尽快处理', 'success');
+                    closeReportModal();
+                } else {
+                    Utils.showMessage(result.message || '举报提交失败', 'error');
+                }
+            } catch (error) {
+                console.error('提交举报失败:', error);
+                Utils.showMessage('网络错误，请稍后重试', 'error');
+            }
+        }
 
         document.addEventListener('DOMContentLoaded', () => loadPosts(1));
     </script>

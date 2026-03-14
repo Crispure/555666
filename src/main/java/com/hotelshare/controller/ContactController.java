@@ -5,8 +5,12 @@ import com.hotelshare.dto.ContactHandleDTO;
 import com.hotelshare.dto.ContactRequestDTO;
 import com.hotelshare.entity.ContactRequest;
 import com.hotelshare.entity.ShareRequest;
+import com.hotelshare.entity.User;
 import com.hotelshare.service.ContactRequestService;
+import com.hotelshare.service.NotificationService;
 import com.hotelshare.service.ShareRequestService;
+import com.hotelshare.service.UserService;
+import com.hotelshare.util.EncryptionUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +28,12 @@ public class ContactController {
 
     @Autowired
     private ShareRequestService shareRequestService;
+
+    @Autowired
+    private NotificationService notificationService;
+
+    @Autowired
+    private UserService userService;
 
     @PostMapping("/send")
     public Result<Void> sendContactRequest(@Valid @RequestBody ContactRequestDTO requestDTO, HttpServletRequest request) {
@@ -46,10 +56,31 @@ public class ContactController {
         contactRequest.setRequestId(requestDTO.getRequestId());
         contactRequest.setUserId(userId);
         contactRequest.setMessage(requestDTO.getMessage());
-        contactRequest.setContactInfo(requestDTO.getContactInfo());
+        
+        if (requestDTO.getContactInfo() != null && !requestDTO.getContactInfo().isEmpty()) {
+            contactRequest.setContactInfoEncrypted(EncryptionUtil.encrypt(requestDTO.getContactInfo()));
+            contactRequest.setContactInfo("******");
+        }
+        
         contactRequest.setStatus(0);
         
         boolean saved = contactRequestService.save(contactRequest);
+        
+        if (saved) {
+            if (shareRequest != null) {
+                User sender = userService.getById(userId);
+                String senderName = sender != null ? sender.getUsername() : "用户";
+                
+                notificationService.sendNotification(
+                    shareRequest.getUserId(),
+                    1,
+                    "新的联系请求",
+                    senderName + "想联系您的拼房需求：" + requestDTO.getMessage().substring(0, Math.min(50, requestDTO.getMessage().length())),
+                    contactRequest.getContactId()
+                );
+            }
+        }
+        
         return saved ? Result.success() : Result.error("发送联系请求失败");
     }
 
@@ -86,6 +117,20 @@ public class ContactController {
         
         contactRequest.setStatus(handleDTO.getStatus());
         boolean updated = contactRequestService.updateById(contactRequest);
+        
+        if (updated) {
+            User owner = userService.getById(userId);
+            String ownerName = owner != null ? owner.getUsername() : "用户";
+            String statusText = handleDTO.getStatus() == 1 ? "已接受" : "已拒绝";
+            
+            notificationService.sendNotification(
+                contactRequest.getUserId(),
+                2,
+                "联系请求处理结果",
+                ownerName + statusText + "了您的联系请求",
+                contactRequest.getContactId()
+            );
+        }
         
         return updated ? Result.success() : Result.error("处理失败");
     }

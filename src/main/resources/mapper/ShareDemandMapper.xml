@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hotelshare.mapper.ShareDemandMapper">
+
+    <!-- 查询需求池列表（只查询状态为寻找中的需求） -->
+    <!-- 注意：SQL Server 不允许在子查询中使用 ORDER BY，所以这里移除 ORDER BY -->
+    <!-- 排序由 MyBatis-Plus 分页插件处理 -->
+    <select id="selectDemandPool" resultType="com.hotelshare.entity.ShareDemand">
+        SELECT d.demand_id AS demandId, d.user_id AS userId, d.hotel_id AS hotelId, d.room_id AS roomId,
+               d.check_in_date AS checkInDate, d.check_out_date AS checkOutDate, d.max_budget AS maxBudget,
+               d.gender_requirement AS genderRequirement, d.status AS status, d.remark, d.min_people AS minPeople,
+               d.max_people AS maxPeople, d.current_people AS currentPeople, d.create_time AS createTime, d.update_time AS updateTime,
+               u.username, u.avatar, u.credit_score AS creditScore, h.hotel_name AS hotelName, r.room_type AS roomType
+        FROM ShareDemand d
+        LEFT JOIN [User] u ON d.user_id = u.user_id
+        LEFT JOIN Hotel h ON d.hotel_id = h.hotel_id
+        LEFT JOIN Room r ON d.room_id = r.room_id
+        WHERE d.status = 0
+        <if test="keyword != null and keyword != ''">
+            AND (h.hotel_name LIKE CONCAT('%', #{keyword}, '%') OR r.room_type LIKE CONCAT('%', #{keyword}, '%') OR d.remark LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="genderRequirement != null and genderRequirement > 0">
+            AND d.gender_requirement = #{genderRequirement}
+        </if>
+        <if test="startDate != null">
+            AND d.check_in_date &gt;= #{startDate}
+        </if>
+        <if test="endDate != null">
+            AND d.check_out_date &lt;= #{endDate}
+        </if>
+    </select>
+
+</mapper>

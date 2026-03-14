@@ -1,12 +1,12 @@
 package com.hotelshare.dto;
 
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import java.util.List;
 
 @Data
 public class UserTagDTO {
 
-    @NotEmpty(message = "标签列表不能为空")
+    @NotNull(message = "标签列表不能为空")
     private List<Integer> tagIds;
 }

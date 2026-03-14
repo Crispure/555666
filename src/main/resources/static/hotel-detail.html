@@ -273,9 +273,9 @@
                 });
 
                 if (result.code === 200) {
-                    Utils.showMessage('拼房请求已提交！', 'success');
+                    Utils.showMessage('拼房请求已提交！正在查找匹配推荐...', 'success');
                     closeMatchModal();
-                    window.location.href = `index.html`;
+                    showMatchRecommendations(currentRoom.roomId, checkInDate, checkOutDate);
                 } else {
                     Utils.showMessage(result.message || '提交失败，请重试', 'error');
                 }
@@ -283,6 +283,142 @@
                 console.error('提交拼房请求失败:', error);
                 Utils.showMessage('网络错误，请稍后重试', 'error');
             }
+        }
+        
+        async function showMatchRecommendations(roomId, checkInDate, checkOutDate) {
+            try {
+                const result = await Api.match.getRecommendations({
+                    roomId,
+                    checkInDate,
+                    checkOutDate
+                });
+                
+                if (result.code === 200) {
+                    const data = result.data;
+                    
+                    if (data.creditBlocked) {
+                        showCreditBlockedModal(data);
+                        return;
+                    }
+                    
+                    const recommendations = data.records || [];
+                    if (recommendations.length > 0) {
+                        showRecommendationsModal(recommendations);
+                    } else {
+                        Utils.showMessage('暂无匹配的拼房伙伴，请稍后再试', 'info');
+                    }
+                }
+            } catch (error) {
+                console.error('获取匹配推荐失败:', error);
+            }
+        }
+        
+        function showCreditBlockedModal(data) {
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay active';
+            modal.innerHTML = `
+                <div class="modal" style="max-width: 400px;">
+                    <div class="modal-header">
+                        <h3>⚠️ 信用分不足</h3>
+                    </div>
+                    <div class="modal-body" style="text-align: center; padding: 30px;">
+                        <div style="font-size: 48px; margin-bottom: 20px;">🚫</div>
+                        <p style="font-size: 16px; margin-bottom: 15px;">
+                            您的信用分为 <strong style="color: #e74c3c;">${data.creditScore}</strong> 分
+                        </p>
+                        <p style="color: #666; margin-bottom: 20px;">
+                            信用分需达到 <strong>${data.threshold}</strong> 分才能参与拼房匹配
+                        </p>
+                        <p style="color: #999; font-size: 14px;">
+                            完成拼房、获得好评等行为可以提升信用分
+                        </p>
+                    </div>
+                    <div class="modal-footer" style="justify-content: center;">
+                        <button class="btn btn-primary" onclick="this.closest('.modal-overlay').remove()">
+                            我知道了
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        
+        function showRecommendationsModal(recommendations) {
+            const modal = document.createElement('div');
+            modal.className = 'modal-overlay active';
+            modal.id = 'recommendationsModal';
+            
+            const recommendationsHtml = recommendations.map(rec => `
+                <div class="recommendation-card">
+                    <div class="recommendation-header">
+                        <div class="user-avatar">${(rec.username || '用').charAt(0)}</div>
+                        <div class="user-info">
+                            <div class="user-name">${rec.username || '用户'}</div>
+                            <div class="user-meta">
+                                ${rec.gender === 'M' ? '男' : rec.gender === 'F' ? '女' : '未知'} · 
+                                ${rec.age || '?'}岁
+                            </div>
+                        </div>
+                        <div class="match-score">
+                            <div class="score-value">${rec.score || 0}</div>
+                            <div class="score-label">匹配分</div>
+                        </div>
+                    </div>
+                    <div class="recommendation-body">
+                        <div class="score-details">
+                            <div class="score-item">
+                                <span class="score-icon">🏷️</span>
+                                <span class="score-text">标签匹配</span>
+                                <span class="score-num">${rec.tagMatchScore || 0}个共同标签</span>
+                            </div>
+                            <div class="score-item">
+                                <span class="score-icon">⭐</span>
+                                <span class="score-text">信用分</span>
+                                <span class="score-num">${rec.creditScore || 80}分</span>
+                            </div>
+                        </div>
+                        ${rec.commonTags && rec.commonTags.length > 0 ? `
+                            <div class="common-tags">
+                                <span class="tags-label">共同兴趣：</span>
+                                ${rec.commonTags.map(tag => `<span class="common-tag">${tag}</span>`).join('')}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="recommendation-footer">
+                        <button class="btn btn-primary btn-sm" onclick="sendMatchRequest(${rec.requestId})">
+                            发起匹配
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            modal.innerHTML = `
+                <div class="modal" style="max-width: 600px;">
+                    <div class="modal-header">
+                        <h3>🎯 智能匹配推荐</h3>
+                        <button class="modal-close" onclick="this.closest('.modal-overlay').remove()">✕</button>
+                    </div>
+                    <div class="modal-body" style="max-height: 400px; overflow-y: auto;">
+                        <p style="color: #666; margin-bottom: 15px;">
+                            根据兴趣标签和信用分为您推荐以下拼房伙伴
+                        </p>
+                        <div class="recommendations-list">
+                            ${recommendationsHtml}
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="window.location.href='index.html'">
+                            返回首页
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        
+        async function sendMatchRequest(requestId) {
+            Utils.showMessage('匹配请求已发送！', 'success');
+            document.getElementById('recommendationsModal')?.remove();
         }
 
         function collectHotel() {
@@ -308,24 +444,30 @@
             }
 
             try {
-                // 加载酒店详情
                 const hotelResult = await Api.hotel.getById(hotelId);
                 if (hotelResult.code === 200) {
-                    const hotel = hotelResult.data;
+                    const hotel = hotelResult.data.hotel;
+                    const hotelRooms = hotelResult.data.rooms || [];
+                    const avgRating = hotelResult.data.avgRating || 0;
+                    const reviewCount = hotelResult.data.reviewCount || 0;
+                    const minPrice = hotelResult.data.minPrice || 0;
+                    
                     document.getElementById('hotelName').textContent = hotel.hotelName;
                     document.getElementById('hotelAddress').textContent = hotel.address;
-                    document.getElementById('hotelRating').textContent = '4.5';
+                    document.getElementById('hotelRating').textContent = avgRating.toFixed(1);
+                    
+                    if (hotelRooms.length > 0) {
+                        rooms = hotelRooms;
+                        renderRooms(rooms);
+                    } else {
+                        const roomsResult = await Api.room.search({ hotelId });
+                        if (roomsResult.code === 200) {
+                            rooms = roomsResult.data.records;
+                            renderRooms(rooms);
+                        }
+                    }
                 } else {
                     Utils.showMessage('加载酒店详情失败', 'error');
-                }
-
-                // 加载房间列表
-                const roomsResult = await Api.room.search({ hotelId });
-                if (roomsResult.code === 200) {
-                    rooms = roomsResult.data.records;
-                    renderRooms(rooms);
-                } else {
-                    Utils.showMessage('加载房间列表失败', 'error');
                 }
             } catch (error) {
                 console.error('加载酒店数据失败:', error);

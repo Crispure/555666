@@ -44,8 +44,13 @@
                         <input type="date" class="form-control" name="checkOutDate" id="checkOutDate">
                     </div>
                     
+                    <div class="form-group">
+                        <label class="form-label">酒店名称</label>
+                        <input type="text" class="form-control" name="keyword" id="keyword" placeholder="输入酒店名称">
+                    </div>
+                    
                     <button type="submit" class="btn btn-primary btn-lg">
-                        🔍 搜索房间
+                        🔍 搜索拼房
                     </button>
                 </form>
                 
@@ -155,14 +160,9 @@
         // 搜索表单提交
         document.getElementById('searchForm').addEventListener('submit', function(e) {
             e.preventDefault();
-            const city = document.getElementById('citySelect').value;
             const checkInDate = document.getElementById('checkInDate').value;
             const checkOutDate = document.getElementById('checkOutDate').value;
-
-            if (!city) {
-                Utils.showMessage('请选择目的地城市', 'warning');
-                return;
-            }
+            const keyword = document.getElementById('keyword').value;
 
             if (!checkInDate || !checkOutDate) {
                 Utils.showMessage('请选择入住和退房日期', 'warning');
@@ -174,7 +174,8 @@
                 return;
             }
 
-            window.location.href = `hotel-detail.html?city=${encodeURIComponent(city)}&checkIn=${checkInDate}&checkOut=${checkOutDate}`;
+            // 跳转到需求池页面并传递搜索参数
+            window.location.href = `demands.html?keyword=${encodeURIComponent(keyword)}&startDate=${checkInDate}&endDate=${checkOutDate}`;
         });
 
         // 设置默认日期

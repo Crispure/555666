@@ -13,6 +13,10 @@ import java.util.stream.Collectors;
 @Service
 public class MatchServiceImpl implements MatchService {
 
+    private static final int CREDIT_THRESHOLD = 60;
+    private static final int TAG_MATCH_SCORE_WEIGHT = 10;
+    private static final int CREDIT_SCORE_WEIGHT = 1;
+
     @Autowired
     private ShareRequestService shareRequestService;
 
@@ -33,9 +37,16 @@ public class MatchServiceImpl implements MatchService {
 
     @Autowired
     private SocialAuthService socialAuthService;
+    
+    @Autowired
+    private CreditService creditService;
 
     @Override
     public List<Map<String, Object>> findMatches(Integer userId, Integer roomId, String checkInDate, String checkOutDate) {
+        if (!creditService.isUserEligibleForMatching(userId)) {
+            return new ArrayList<>();
+        }
+
         LocalDate checkIn = LocalDate.parse(checkInDate);
         LocalDate checkOut = LocalDate.parse(checkOutDate);
 
@@ -58,11 +69,18 @@ public class MatchServiceImpl implements MatchService {
                 .map(UserTag::getTagId)
                 .collect(Collectors.toSet());
 
-        List<Map<String, Object>> scoredMatches = new ArrayList<>();
+        List<MatchCandidate> scoredMatches = new ArrayList<>();
 
         for (ShareRequest candidate : candidates) {
             User candidateUser = userService.getById(candidate.getUserId());
             if (candidateUser == null) continue;
+
+            int candidateCreditScore = candidateUser.getCreditScore() != null ? 
+                candidateUser.getCreditScore() : CreditService.DEFAULT_CREDIT;
+            
+            if (candidateCreditScore < CREDIT_THRESHOLD) {
+                continue;
+            }
 
             if (candidate.getGenderRequirement() != null && candidate.getGenderRequirement() != 0) {
                 Character userGender = currentUser.getGender();
@@ -78,52 +96,51 @@ public class MatchServiceImpl implements MatchService {
                     .map(UserTag::getTagId)
                     .collect(Collectors.toSet());
 
-            double tagScore = calculateJaccardSimilarity(currentTagIds, candidateTagIds);
+            int tagMatchScore = calculateTagMatchScore(currentTagIds, candidateTagIds);
+            
+            int creditScore = candidateCreditScore;
+            
+            int totalScore = tagMatchScore * TAG_MATCH_SCORE_WEIGHT + creditScore * CREDIT_SCORE_WEIGHT;
 
-            double ageScore = calculateAgeScore(currentUser.getAge(), candidateUser.getAge());
-            double creditScore = calculateCreditScore(candidate.getUserId());
+            MatchCandidate matchCandidate = new MatchCandidate();
+            matchCandidate.requestId = candidate.getRequestId();
+            matchCandidate.userId = candidate.getUserId();
+            matchCandidate.username = candidateUser.getUsername();
+            matchCandidate.avatar = candidateUser.getAvatar();
+            matchCandidate.age = candidateUser.getAge();
+            matchCandidate.gender = candidateUser.getGender();
+            matchCandidate.tagMatchScore = tagMatchScore;
+            matchCandidate.creditScore = creditScore;
+            matchCandidate.totalScore = totalScore;
+            matchCandidate.commonTags = getCommonTagNames(currentTagIds, candidateTagIds);
+            matchCandidate.socialAuths = socialAuthService.getByUserId(candidate.getUserId());
 
-            double totalScore = tagScore * 0.5 + ageScore * 0.2 + creditScore * 0.3;
-
-            Map<String, Object> matchInfo = new HashMap<>();
-            matchInfo.put("requestId", candidate.getRequestId());
-            matchInfo.put("userId", candidate.getUserId());
-            matchInfo.put("username", candidateUser.getUsername());
-            matchInfo.put("avatar", candidateUser.getAvatar());
-            matchInfo.put("age", candidateUser.getAge());
-            matchInfo.put("gender", candidateUser.getGender());
-            matchInfo.put("score", Math.round(totalScore * 100));
-            matchInfo.put("tagScore", Math.round(tagScore * 100));
-            matchInfo.put("commonTags", getCommonTagNames(currentTagIds, candidateTagIds));
-            matchInfo.put("socialAuths", socialAuthService.getByUserId(candidate.getUserId()));
-
-            scoredMatches.add(matchInfo);
+            scoredMatches.add(matchCandidate);
         }
 
-        scoredMatches.sort((a, b) -> ((Integer) b.get("score")).compareTo((Integer) a.get("score")));
+        scoredMatches.sort((a, b) -> {
+            int scoreCompare = Integer.compare(b.totalScore, a.totalScore);
+            if (scoreCompare != 0) {
+                return scoreCompare;
+            }
+            return Integer.compare(b.creditScore, a.creditScore);
+        });
 
-        return scoredMatches.stream().limit(10).collect(Collectors.toList());
+        return scoredMatches.stream()
+                .limit(10)
+                .map(this::toMap)
+                .collect(Collectors.toList());
     }
 
-    @Override
-    public Map<String, Object> generatePosterData(ShareRequest shareRequest) {
-        Map<String, Object> posterData = new HashMap<>();
-
-        Room room = roomService.getById(shareRequest.getRoomId());
-        Hotel hotel = room != null ? hotelService.getById(room.getHotelId()) : null;
-        User user = userService.getById(shareRequest.getUserId());
-
-        posterData.put("title", "寻找拼房伙伴");
-        posterData.put("hotelName", hotel != null ? hotel.getHotelName() : "未知酒店");
-        posterData.put("city", hotel != null ? hotel.getCity() : "");
-        posterData.put("roomType", room != null ? room.getRoomType() : "");
-        posterData.put("price", room != null ? room.getPrice() : 0);
-        posterData.put("checkInDate", shareRequest.getCheckInDate());
-        posterData.put("checkOutDate", shareRequest.getCheckOutDate());
-        posterData.put("username", user != null ? user.getUsername() : "");
-        posterData.put("qrCodeUrl", "https://example.com/share/" + shareRequest.getRequestId());
-
-        return posterData;
+    private int calculateTagMatchScore(Set<Integer> set1, Set<Integer> set2) {
+        if (set1.isEmpty() || set2.isEmpty()) {
+            return 0;
+        }
+        
+        Set<Integer> intersection = new HashSet<>(set1);
+        intersection.retainAll(set2);
+        
+        return intersection.size();
     }
 
     private double calculateJaccardSimilarity(Set<Integer> set1, Set<Integer> set2) {
@@ -181,5 +198,56 @@ public class MatchServiceImpl implements MatchService {
                 })
                 .filter(name -> !name.isEmpty())
                 .collect(Collectors.toList());
+    }
+
+    private Map<String, Object> toMap(MatchCandidate candidate) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("requestId", candidate.requestId);
+        map.put("userId", candidate.userId);
+        map.put("username", candidate.username);
+        map.put("avatar", candidate.avatar);
+        map.put("age", candidate.age);
+        map.put("gender", candidate.gender);
+        map.put("tagMatchScore", candidate.tagMatchScore);
+        map.put("creditScore", candidate.creditScore);
+        map.put("score", candidate.totalScore);
+        map.put("commonTags", candidate.commonTags);
+        map.put("socialAuths", candidate.socialAuths);
+        return map;
+    }
+
+    @Override
+    public Map<String, Object> generatePosterData(ShareRequest shareRequest) {
+        Map<String, Object> posterData = new HashMap<>();
+
+        Room room = roomService.getById(shareRequest.getRoomId());
+        Hotel hotel = room != null ? hotelService.getById(room.getHotelId()) : null;
+        User user = userService.getById(shareRequest.getUserId());
+
+        posterData.put("title", "寻找拼房伙伴");
+        posterData.put("hotelName", hotel != null ? hotel.getHotelName() : "未知酒店");
+        posterData.put("city", hotel != null ? hotel.getCity() : "");
+        posterData.put("roomType", room != null ? room.getRoomType() : "");
+        posterData.put("price", room != null ? room.getPrice() : 0);
+        posterData.put("checkInDate", shareRequest.getCheckInDate());
+        posterData.put("checkOutDate", shareRequest.getCheckOutDate());
+        posterData.put("username", user != null ? user.getUsername() : "");
+        posterData.put("qrCodeUrl", "https://example.com/share/" + shareRequest.getRequestId());
+
+        return posterData;
+    }
+
+    private static class MatchCandidate {
+        Integer requestId;
+        Integer userId;
+        String username;
+        String avatar;
+        Integer age;
+        Character gender;
+        int tagMatchScore;
+        int creditScore;
+        int totalScore;
+        List<String> commonTags;
+        List<SocialAuth> socialAuths;
     }
 }

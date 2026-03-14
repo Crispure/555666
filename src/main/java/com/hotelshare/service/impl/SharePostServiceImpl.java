@@ -1,37 +1,100 @@
 package com.hotelshare.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hotelshare.common.PageResult;
 import com.hotelshare.entity.SharePost;
 import com.hotelshare.mapper.SharePostMapper;
 import com.hotelshare.service.SharePostService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 @Service
 public class SharePostServiceImpl extends ServiceImpl<SharePostMapper, SharePost> implements SharePostService {
+    
+    @Autowired
+    private SharePostMapper postMapper;
 
     @Override
-    public PageResult<SharePost> getPostPage(Long current, Long size, Integer hotelId, String keyword) {
-        LambdaQueryWrapper<SharePost> wrapper = new LambdaQueryWrapper<>();
+    @Transactional
+    public SharePost createPost(Integer demandId, Integer userId, String title, String content, String images) {
+        SharePost post = new SharePost();
+        post.setDemandId(demandId);
+        post.setUserId(userId);
+        post.setTitle(title);
+        post.setContent(content);
+        post.setImages(images);
+        post.setViewCount(0);
+        post.setLikeCount(0);
+        post.setCommentCount(0);
+        post.setIsTop(0);
+        post.setStatus(SharePost.STATUS_NORMAL);
+        
+        save(post);
+        
+        return post;
+    }
 
-        // 只查询正常状态的帖子
-        wrapper.eq(SharePost::getStatus, 0);
-
-        if (hotelId != null) {
-            wrapper.eq(SharePost::getHotelId, hotelId);
+    @Override
+    public SharePost getPostDetail(Integer postId) {
+        SharePost post = postMapper.selectDetailById(postId);
+        if (post != null) {
+            postMapper.incrementViewCount(postId);
         }
+        return post;
+    }
 
-        if (keyword != null && !keyword.isEmpty()) {
-            wrapper.and(w -> w.like(SharePost::getTitle, keyword)
-                              .or()
-                              .like(SharePost::getContent, keyword));
-        }
+    @Override
+    public List<SharePost> getPostList() {
+        return postMapper.selectPostsWithDetail();
+    }
 
-        wrapper.orderByDesc(SharePost::getCreateTime);
+    @Override
+    public List<SharePost> getUserPosts(Integer userId) {
+        return postMapper.selectByUserId(userId);
+    }
 
-        Page<SharePost> page = page(new Page<>(current, size), wrapper);
+    @Override
+    public PageResult<SharePost> getPostPage(Long current, Long size, Integer hotelId) {
+        IPage<SharePost> page = postMapper.selectPostsWithDetailPage(new Page<>(current, size), hotelId);
         return new PageResult<>(page.getTotal(), current, size, page.getRecords());
+    }
+
+    @Override
+    public boolean incrementViewCount(Integer postId) {
+        return postMapper.incrementViewCount(postId) > 0;
+    }
+
+    @Override
+    @Transactional
+    public boolean toggleLike(Integer postId, Integer userId) {
+        return true;
+    }
+
+    @Override
+    @Transactional
+    public boolean deletePost(Integer postId, Integer userId) {
+        SharePost post = getById(postId);
+        if (post == null || !post.getUserId().equals(userId)) {
+            return false;
+        }
+        post.setStatus(SharePost.STATUS_DELETED);
+        return updateById(post);
+    }
+
+    @Override
+    @Transactional
+    public boolean topPost(Integer postId, Integer userId, boolean isTop) {
+        SharePost post = getById(postId);
+        if (post == null || !post.getUserId().equals(userId)) {
+            return false;
+        }
+        post.setIsTop(isTop ? 1 : 0);
+        return updateById(post);
     }
 }

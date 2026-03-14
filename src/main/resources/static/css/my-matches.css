@@ -19,6 +19,38 @@
     color: var(--text-light);
 }
 
+.credit-banner {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+    border-radius: 12px;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+}
+
+.credit-banner-content {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.credit-banner-icon {
+    font-size: 32px;
+}
+
+.credit-banner-text {
+    flex: 1;
+}
+
+.credit-banner-text strong {
+    color: white;
+    font-size: 16px;
+}
+
+.credit-banner-text p {
+    color: rgba(255, 255, 255, 0.9);
+    margin: 5px 0 0;
+    font-size: 14px;
+}
+
 .tabs {
     display: flex;
     gap: 10px;

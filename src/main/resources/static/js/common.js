@@ -143,7 +143,7 @@ const Api = {
     // 社交广场API
     posts: {
         create: (data) => Api.post('/post/create', data),
-        getList: (params) => Api.get(`/post/list?${new URLSearchParams(params)}`),
+        getList: (params) => Api.get(`/post/list?current=${params.page || 1}&size=${params.size || 10}`),
         getById: (id) => Api.get(`/post/${id}`),
         like: (id) => Api.post(`/post/${id}/like`),
         delete: (id) => Api.delete(`/post/${id}`),
@@ -151,7 +151,9 @@ const Api = {
         createComment: (data) => Api.post('/comment/create', data),
         deleteComment: (id) => Api.delete(`/comment/${id}`),
         likeComment: (id) => Api.post(`/comment/${id}/like`),
-        getCommentReplies: (id) => Api.get(`/comment/${id}/replies`)
+        getCommentReplies: (id) => Api.get(`/comment/${id}/replies`),
+        toggleFavorite: (id) => Api.post(`/posts/${id}/favorite/toggle`),
+        getFavorites: (params) => Api.get(`/user/favorites?${new URLSearchParams(params || {})}`)
     },
 
     // 联系请求API
@@ -160,6 +162,21 @@ const Api = {
         getReceived: () => Api.get('/contact/received'),
         getSent: () => Api.get('/contact/sent'),
         handle: (id, status) => Api.put(`/contact/${id}/handle`, { status })
+    },
+
+    // 通知API
+    notification: {
+        getList: (params) => Api.get(`/notification/list?${new URLSearchParams(params || {})}`),
+        getUnreadCount: () => Api.get('/notification/unread-count'),
+        markAsRead: (id) => Api.put(`/notification/${id}/read`),
+        markAllAsRead: () => Api.put('/notification/read-all'),
+        delete: (id) => Api.delete(`/notification/${id}`)
+    },
+
+    // 举报API
+    report: {
+        submit: (data) => Api.post('/report/submit', data),
+        check: (reportType, relatedId) => Api.get(`/report/check?reportType=${reportType}&relatedId=${relatedId}`)
     },
 
     // 管理员API
@@ -190,7 +207,9 @@ const Api = {
         getMatchList: (params) => Api.get(`/admin/match/list?${new URLSearchParams(params)}`),
         getOccupancyStats: () => Api.get('/admin/stats/occupancy'),
         getMatchRateStats: () => Api.get('/admin/stats/match-rate'),
-        getRevenueStats: () => Api.get('/admin/stats/revenue')
+        getRevenueStats: () => Api.get('/admin/stats/revenue'),
+        getReportList: (params) => Api.get(`/admin/report/list?${new URLSearchParams(params || {})}`),
+        handleReport: (id, data) => Api.put(`/admin/report/${id}/handle`, data)
     }
 };
 
@@ -318,6 +337,12 @@ function renderNavbar() {
     squareLink.textContent = '拼房广场';
     menu.appendChild(squareLink);
     
+    const demandLink = document.createElement('a');
+    demandLink.href = 'demands.html';
+    demandLink.className = currentPage === 'demands.html' ? 'active' : '';
+    demandLink.textContent = '需求池';
+    menu.appendChild(demandLink);
+    
     if (user) {
         const matchLink = document.createElement('a');
         matchLink.href = 'my-matches.html';
@@ -330,6 +355,20 @@ function renderNavbar() {
     if (user) {
         const userDiv = document.createElement('div');
         userDiv.className = 'navbar-user';
+        
+        const notificationIcon = document.createElement('div');
+        notificationIcon.className = 'notification-icon';
+        notificationIcon.style.cssText = 'position: relative; margin-right: 16px; cursor: pointer;';
+        notificationIcon.innerHTML = '🔔';
+        notificationIcon.onclick = () => window.location.href = 'notifications.html';
+        
+        const unreadBadge = document.createElement('span');
+        unreadBadge.id = 'navUnreadBadge';
+        unreadBadge.className = 'unread-badge';
+        unreadBadge.style.cssText = 'position: absolute; top: -8px; right: -8px; min-width: 18px; height: 18px; padding: 0 4px; background: #ef4444; color: white; border-radius: 9px; font-size: 11px; font-weight: 600; display: none; align-items: center; justify-content: center;';
+        notificationIcon.appendChild(unreadBadge);
+        
+        userDiv.appendChild(notificationIcon);
         
         const dropdown = document.createElement('div');
         dropdown.className = 'dropdown';
@@ -513,4 +552,26 @@ const Modal = {
 document.addEventListener('DOMContentLoaded', () => {
     renderNavbar();
     renderFooter();
+    loadUnreadCount();
 });
+
+async function loadUnreadCount() {
+    if (!Api.token) return;
+    
+    try {
+        const result = await Api.notification.getUnreadCount();
+        if (result.code === 200) {
+            const badge = document.getElementById('navUnreadBadge');
+            if (badge) {
+                if (result.data.count > 0) {
+                    badge.style.display = 'flex';
+                    badge.textContent = result.data.count > 99 ? '99+' : result.data.count;
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        }
+    } catch (e) {
+        console.error('Failed to load unread count:', e);
+    }
+}

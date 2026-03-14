@@ -12,8 +12,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.hotelshare.common.PageResult;
 import com.hotelshare.common.Result;
 import com.hotelshare.dto.PasswordChangeDTO;
 import com.hotelshare.dto.PasswordResetDTO;
@@ -22,9 +24,11 @@ import com.hotelshare.dto.UserRegisterDTO;
 import com.hotelshare.dto.UserTagDTO;
 import com.hotelshare.dto.UserUpdateDTO;
 import com.hotelshare.entity.InterestTag;
+import com.hotelshare.entity.SharePost;
 import com.hotelshare.entity.User;
 import com.hotelshare.entity.UserTag;
 import com.hotelshare.service.InterestTagService;
+import com.hotelshare.service.PostFavoriteService;
 import com.hotelshare.service.UserService;
 import com.hotelshare.service.UserTagService;
 import com.hotelshare.util.JwtUtil;
@@ -44,6 +48,9 @@ public class UserController {
 
     @Autowired
     private InterestTagService interestTagService;
+
+    @Autowired
+    private PostFavoriteService postFavoriteService;
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -234,5 +241,15 @@ public class UserController {
         }
 
         return Result.success();
+    }
+
+    @GetMapping("/favorites")
+    public Result<PageResult<SharePost>> getUserFavorites(
+            @RequestParam(defaultValue = "1") Long current,
+            @RequestParam(defaultValue = "10") Long size,
+            HttpServletRequest request) {
+        Integer userId = (Integer) request.getAttribute("userId");
+        PageResult<SharePost> result = postFavoriteService.getUserFavorites(userId, current, size);
+        return Result.success(result);
     }
 }

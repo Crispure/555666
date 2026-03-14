@@ -17,6 +17,14 @@
                     <div class="avatar-circle" id="avatarCircle">U</div>
                     <h3 id="usernameDisplay">用户名</h3>
                     <p id="userRole">普通用户</p>
+                    <div class="credit-score-display">
+                        <div class="credit-label">信用分</div>
+                        <div class="credit-value" id="creditScoreDisplay">80</div>
+                        <div class="credit-bar">
+                            <div class="credit-bar-fill" id="creditBarFill" style="width: 80%"></div>
+                        </div>
+                        <div class="credit-status" id="creditStatus">信用良好</div>
+                    </div>
                 </div>
                 
                 <div class="profile-menu">
@@ -188,10 +196,42 @@
                 } else {
                     Utils.showMessage(result.message || '加载用户信息失败', 'error');
                 }
+                
+                const creditResult = await Api.get('/credit/score');
+                if (creditResult.code === 200) {
+                    updateCreditDisplay(creditResult.data);
+                }
             } catch (error) {
                 console.error('加载用户信息失败:', error);
                 Utils.showMessage('网络错误，请稍后重试', 'error');
             }
+        }
+        
+        function updateCreditDisplay(data) {
+            const score = data.creditScore || 80;
+            const threshold = data.threshold || 60;
+            const maxScore = data.maxScore || 100;
+            
+            document.getElementById('creditScoreDisplay').textContent = score;
+            document.getElementById('creditBarFill').style.width = (score / maxScore * 100) + '%';
+            
+            let status = '信用良好';
+            let statusClass = 'good';
+            
+            if (score < threshold) {
+                status = '信用不足';
+                statusClass = 'danger';
+            } else if (score < 70) {
+                status = '信用一般';
+                statusClass = 'warning';
+            } else if (score >= 90) {
+                status = '信用优秀';
+                statusClass = 'excellent';
+            }
+            
+            document.getElementById('creditStatus').textContent = status;
+            document.getElementById('creditStatus').className = 'credit-status ' + statusClass;
+            document.getElementById('creditBarFill').className = 'credit-bar-fill ' + statusClass;
         }
 
         async function loadTags() {
