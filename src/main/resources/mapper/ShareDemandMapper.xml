@@ -3,8 +3,7 @@
 <mapper namespace="com.hotelshare.mapper.ShareDemandMapper">
 
     <!-- 查询需求池列表（只查询状态为寻找中的需求） -->
-    <!-- 注意：SQL Server 不允许在子查询中使用 ORDER BY，所以这里移除 ORDER BY -->
-    <!-- 排序由 MyBatis-Plus 分页插件处理 -->
+    <!-- 排序由 Service 层通过 page.addOrder() 动态传入 -->
     <select id="selectDemandPool" resultType="com.hotelshare.entity.ShareDemand">
         SELECT d.demand_id AS demandId, d.user_id AS userId, d.hotel_id AS hotelId, d.room_id AS roomId,
                d.check_in_date AS checkInDate, d.check_out_date AS checkOutDate, d.max_budget AS maxBudget,

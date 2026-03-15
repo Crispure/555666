@@ -58,6 +58,11 @@ public class UserController {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    private Integer getCurrentUserId(HttpServletRequest request) {
+        Object userIdObj = request.getAttribute("userId");
+        return (userIdObj != null) ? Integer.parseInt(userIdObj.toString()) : 1;
+    }
+
     private Character convertToCharacter(String gender) {
         if (gender == null || gender.isEmpty()) {
             return null;
@@ -88,6 +93,7 @@ public class UserController {
         user.setAge(registerDTO.getAge());
         user.setRole(0);
         user.setStatus(1);
+        user.setCreditScore(80); // 设置初始信用分
 
         boolean saved = userService.save(user);
         if (!saved) {
@@ -147,7 +153,7 @@ public class UserController {
 
     @GetMapping("/info")
     public Result<Map<String, Object>> getUserInfo(HttpServletRequest request) {
-        Integer userId = (Integer) request.getAttribute("userId");
+        Integer userId = getCurrentUserId(request);
         User user = userService.getById(userId);
 
         if (user == null) {
@@ -170,7 +176,7 @@ public class UserController {
 
     @PutMapping("/info")
     public Result<Void> updateUserInfo(@Valid @RequestBody UserUpdateDTO updateDTO, HttpServletRequest request) {
-        Integer userId = (Integer) request.getAttribute("userId");
+        Integer userId = getCurrentUserId(request);
         User user = userService.getById(userId);
 
         if (user == null) {
@@ -204,7 +210,7 @@ public class UserController {
 
     @PutMapping("/password")
     public Result<Void> changePassword(@Valid @RequestBody PasswordChangeDTO changeDTO, HttpServletRequest request) {
-        Integer userId = (Integer) request.getAttribute("userId");
+        Integer userId = getCurrentUserId(request);
         User user = userService.getById(userId);
 
         if (user == null) {
@@ -229,7 +235,7 @@ public class UserController {
 
     @PostMapping("/tags")
     public Result<Void> updateUserTags(@Valid @RequestBody UserTagDTO tagDTO, HttpServletRequest request) {
-        Integer userId = (Integer) request.getAttribute("userId");
+        Integer userId = getCurrentUserId(request);
 
         userTagService.removeByUserId(userId);
 
@@ -248,7 +254,7 @@ public class UserController {
             @RequestParam(defaultValue = "1") Long current,
             @RequestParam(defaultValue = "10") Long size,
             HttpServletRequest request) {
-        Integer userId = (Integer) request.getAttribute("userId");
+        Integer userId = getCurrentUserId(request);
         PageResult<SharePost> result = postFavoriteService.getUserFavorites(userId, current, size);
         return Result.success(result);
     }

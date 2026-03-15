@@ -1,8 +1,17 @@
 package com.hotelshare.service.impl;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.metadata.OrderItem;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hotelshare.common.PageResult;
@@ -168,22 +179,111 @@ public class ShareDemandServiceImpl extends ServiceImpl<ShareDemandMapper, Share
     public PageResult<ShareDemand> searchDemands(Long current, Long size, Integer hotelId, 
             LocalDate checkInDate, LocalDate checkOutDate, Integer genderRequirement) {
         
-        IPage<ShareDemand> page = demandMapper.selectDemandsWithDetail(
-                new Page<>(current, size), hotelId, checkInDate, checkOutDate, genderRequirement);
+        Page<ShareDemand> page = new Page<>(current, size);
+        page.addOrder(OrderItem.desc("d.create_time"));
+        IPage<ShareDemand> result = demandMapper.selectDemandsWithDetail(
+                page, hotelId, checkInDate, checkOutDate, genderRequirement);
         
-        return new PageResult<>(page.getTotal(), current, size, page.getRecords());
+        return new PageResult<>(result.getTotal(), current, size, result.getRecords());
     }
     
     @Override
     public PageResult<ShareDemand> getDemandPool(Long current, Long size, String keyword, 
             Integer genderRequirement, LocalDate startDate, LocalDate endDate) {
-        IPage<ShareDemand> page = demandMapper.selectDemandPool(
-                new Page<>(current, size), keyword, genderRequirement, startDate, endDate);
-        return new PageResult<>(page.getTotal(), current, size, page.getRecords());
+        Page<ShareDemand> page = new Page<>(current, size);
+        page.addOrder(OrderItem.desc("d.create_time"));
+        IPage<ShareDemand> result = demandMapper.selectDemandPool(
+                page, keyword, genderRequirement, startDate, endDate);
+        return new PageResult<>(result.getTotal(), current, size, result.getRecords());
     }
     
     @Override
     public ShareDemand getDemandDetailWithFullInfo(Integer demandId) {
         return demandMapper.selectDemandDetailById(demandId);
+    }
+    
+    @Override
+    public PageResult<ShareDemand> smartMatch(String city, BigDecimal budget, String tags, 
+            Long current, Long size) {
+        
+        LambdaQueryWrapper<ShareDemand> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ShareDemand::getStatus, ShareDemand.STATUS_SEARCHING);
+        
+        List<ShareDemand> allDemands = list(wrapper);
+        
+        for (ShareDemand demand : allDemands) {
+            Hotel hotel = hotelService.getById(demand.getHotelId());
+            if (hotel != null) {
+                demand.setCity(hotel.getCity());
+                demand.setHotelName(hotel.getHotelName());
+            }
+        }
+        
+        List<String> userTags = parseTags(tags);
+        
+        for (ShareDemand demand : allDemands) {
+            int score = calculateMatchScore(demand, city, budget, userTags);
+            demand.setMatchScore(score);
+        }
+        
+        allDemands.sort((a, b) -> b.getMatchScore().compareTo(a.getMatchScore()));
+        
+        long total = allDemands.size();
+        int fromIndex = (int) ((current - 1) * size);
+        int toIndex = (int) Math.min(fromIndex + size, total);
+        
+        List<ShareDemand> pagedList;
+        if (fromIndex >= total) {
+            pagedList = new ArrayList<>();
+        } else {
+            pagedList = allDemands.subList(fromIndex, toIndex);
+        }
+        
+        return new PageResult<>(total, current, size, pagedList);
+    }
+    
+    private int calculateMatchScore(ShareDemand demand, String city, BigDecimal budget, List<String> userTags) {
+        int score = 0;
+        
+        if (city != null && !city.isEmpty() && city.equals(demand.getCity())) {
+            score += 40;
+        }
+        
+        if (budget != null && demand.getMaxBudget() != null) {
+            BigDecimal demandBudget = demand.getMaxBudget();
+            BigDecimal maxBudget = budget.max(demandBudget);
+            BigDecimal diff = budget.subtract(demandBudget).abs();
+            
+            if (maxBudget.compareTo(BigDecimal.ZERO) > 0) {
+                double ratio = 1.0 - diff.divide(maxBudget, 4, RoundingMode.HALF_UP).doubleValue();
+                ratio = Math.max(0, ratio);
+                score += (int) (30 * ratio);
+            }
+        }
+        
+        if (userTags != null && !userTags.isEmpty()) {
+            List<String> demandTags = parseTags(demand.getRemark());
+            if (!demandTags.isEmpty()) {
+                Set<String> userTagSet = new HashSet<>(userTags);
+                Set<String> demandTagSet = new HashSet<>(demandTags);
+                userTagSet.retainAll(demandTagSet);
+                
+                int intersectionCount = userTagSet.size();
+                double tagScore = (double) intersectionCount / userTags.size() * 30;
+                score += (int) tagScore;
+            }
+        }
+        
+        return Math.min(100, Math.max(0, score));
+    }
+    
+    private List<String> parseTags(String tags) {
+        if (tags == null || tags.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        return Arrays.stream(tags.split("[,，、\\s]+"))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .collect(Collectors.toList());
     }
 }

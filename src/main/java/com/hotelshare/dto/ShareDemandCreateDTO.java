@@ -1,10 +1,12 @@
 package com.hotelshare.dto;
 
-import jakarta.validation.constraints.Future;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+import org.springframework.format.annotation.DateTimeFormat;
+
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
-import java.math.BigDecimal;
-import java.util.Date;
 
 @Data
 public class ShareDemandCreateDTO {
@@ -15,12 +17,12 @@ public class ShareDemandCreateDTO {
     private Integer roomId;
     
     @NotNull(message = "入住日期不能为空")
-    @Future(message = "入住日期必须是未来日期")
-    private String checkInDate;
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate checkInDate;
     
     @NotNull(message = "退房日期不能为空")
-    @Future(message = "退房日期必须是未来日期")
-    private String checkOutDate;
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate checkOutDate;
     
     private BigDecimal maxBudget;
     

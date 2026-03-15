@@ -208,6 +208,20 @@
             <div class="filter-section">
                 <div class="filter-row">
                     <div class="filter-group">
+                        <label>城市：</label>
+                        <select id="filterCity">
+                            <option value="">全部城市</option>
+                            <option value="北京">北京</option>
+                            <option value="上海">上海</option>
+                            <option value="广州">广州</option>
+                            <option value="深圳">深圳</option>
+                            <option value="杭州">杭州</option>
+                            <option value="成都">成都</option>
+                            <option value="西安">西安</option>
+                            <option value="三亚">三亚</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
                         <label>酒店：</label>
                         <select id="filterHotel">
                             <option value="">全部酒店</option>
@@ -259,12 +273,12 @@
             const params = new URLSearchParams(window.location.search);
             return {
                 keyword: params.get('keyword') || '',
+                city: params.get('city') || '',
                 startDate: params.get('startDate') || '',
                 endDate: params.get('endDate') || ''
             };
         }
 
-        // 初始化页面时设置参数
         function initPageParams() {
             const params = getUrlParams();
             if (params.keyword) {
@@ -273,10 +287,22 @@
                     keywordInput.value = params.keyword;
                 }
             }
+            if (params.city) {
+                const cityInput = document.getElementById('filterCity');
+                if (cityInput) {
+                    cityInput.value = params.city;
+                }
+            }
             if (params.startDate) {
                 const checkInInput = document.getElementById('filterCheckIn');
                 if (checkInInput) {
                     checkInInput.value = params.startDate;
+                }
+            }
+            if (params.endDate) {
+                const checkOutInput = document.getElementById('filterCheckOut');
+                if (checkOutInput) {
+                    checkOutInput.value = params.endDate;
                 }
             }
         }
@@ -303,6 +329,7 @@
             const container = document.getElementById('demandsList');
             container.innerHTML = '<div class="loading">加载中...</div>';
 
+            const city = document.getElementById('filterCity') ? document.getElementById('filterCity').value : '';
             const hotelId = document.getElementById('filterHotel').value;
             const genderRequirement = document.getElementById('filterGender').value;
             const checkInDate = document.getElementById('filterCheckIn').value;
@@ -311,6 +338,8 @@
 
             let url = `/demand/pool?current=${page}&size=${paginationState.size}`;
             if (keyword) url += `&keyword=${encodeURIComponent(keyword)}`;
+            if (city) url += `&city=${encodeURIComponent(city)}`;
+            if (hotelId) url += `&hotelId=${hotelId}`;
             if (genderRequirement) url += `&genderRequirement=${genderRequirement}`;
             if (checkInDate) url += `&startDate=${checkInDate}`;
             if (checkOutDate) url += `&endDate=${checkOutDate}`;
@@ -549,7 +578,7 @@
                 }, 1500);
                 return;
             }
-            window.location.href = 'my-matches.html?action=create';
+            window.location.href = 'my-matches.html?action=create&from=demands';
         }
         
         async function leaveDemand(demandId) {
@@ -620,6 +649,7 @@
         }
 
         function clearFilters() {
+            document.getElementById('filterCity').value = '';
             document.getElementById('filterHotel').value = '';
             document.getElementById('filterGender').value = '';
             document.getElementById('filterCheckIn').value = '';
@@ -637,6 +667,7 @@
             initPageParams();
             loadHotels();
             loadDemands(1);
+            Utils.initDateConstraints('filterCheckIn', 'filterCheckOut');
         });
     </script>
 </body>

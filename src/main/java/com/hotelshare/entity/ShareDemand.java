@@ -53,9 +53,6 @@ public class ShareDemand {
     
     // 扩展字段 - 用于需求池展示
     @TableField(exist = false)
-    private String hotelImage;
-    
-    @TableField(exist = false)
     private String hotelAddress;
     
     @TableField(exist = false)
@@ -71,7 +68,13 @@ public class ShareDemand {
     private String roomDescription;
     
     @TableField(exist = false)
-    private String bio;
+    private Integer matchScore;
+    
+    @TableField(exist = false)
+    private String city;
+    
+    @TableField(exist = false)
+    private String tags;
     
     public static final int STATUS_SEARCHING = 0;
     public static final int STATUS_MATCHED = 1;

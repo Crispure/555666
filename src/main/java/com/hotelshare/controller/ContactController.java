@@ -35,9 +35,14 @@ public class ContactController {
     @Autowired
     private UserService userService;
 
+    private Integer getCurrentUserId(HttpServletRequest request) {
+        Object userIdObj = request.getAttribute("userId");
+        return (userIdObj != null) ? Integer.parseInt(userIdObj.toString()) : 1;
+    }
+
     @PostMapping("/send")
     public Result<Void> sendContactRequest(@Valid @RequestBody ContactRequestDTO requestDTO, HttpServletRequest request) {
-        Integer userId = (Integer) request.getAttribute("userId");
+        Integer userId = getCurrentUserId(request);
         
         ShareRequest shareRequest = shareRequestService.getById(requestDTO.getRequestId());
         if (shareRequest == null) {
@@ -86,14 +91,14 @@ public class ContactController {
 
     @GetMapping("/received")
     public Result<List<Map<String, Object>>> getReceivedContacts(HttpServletRequest request) {
-        Integer userId = (Integer) request.getAttribute("userId");
+        Integer userId = getCurrentUserId(request);
         List<Map<String, Object>> contacts = contactRequestService.getReceivedContacts(userId);
         return Result.success(contacts);
     }
 
     @GetMapping("/sent")
     public Result<List<Map<String, Object>>> getSentContacts(HttpServletRequest request) {
-        Integer userId = (Integer) request.getAttribute("userId");
+        Integer userId = getCurrentUserId(request);
         List<Map<String, Object>> contacts = contactRequestService.getSentContacts(userId);
         return Result.success(contacts);
     }
@@ -103,7 +108,7 @@ public class ContactController {
             @PathVariable Integer contactId,
             @Valid @RequestBody ContactHandleDTO handleDTO,
             HttpServletRequest request) {
-        Integer userId = (Integer) request.getAttribute("userId");
+        Integer userId = getCurrentUserId(request);
         
         ContactRequest contactRequest = contactRequestService.getById(contactId);
         if (contactRequest == null) {

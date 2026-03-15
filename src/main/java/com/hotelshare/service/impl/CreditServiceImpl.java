@@ -19,11 +19,18 @@ public class CreditServiceImpl implements CreditService {
 
     @Override
     public int getUserCreditScore(Integer userId) {
+        logger.info("获取用户信用分: userId={}", userId);
+        if (userId == null) {
+            logger.warn("userId 为 null，返回默认信用分");
+            return DEFAULT_CREDIT;
+        }
         User user = userMapper.selectById(userId);
         if (user == null) {
+            logger.warn("用户不存在: userId={}", userId);
             return 0;
         }
         Integer creditScore = user.getCreditScore();
+        logger.info("查询到用户信用分: userId={}, creditScore={}", userId, creditScore);
         return creditScore != null ? creditScore : DEFAULT_CREDIT;
     }
 

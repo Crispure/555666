@@ -33,18 +33,21 @@ const Api = {
             ...options.headers
         };
 
-        if (this.token) {
-            headers['Authorization'] = `Bearer ${this.token}`;
+        const token = localStorage.getItem('token');
+        if (token) {
+            headers['Authorization'] = `Bearer ${token}`;
         }
 
         try {
             const fullUrl = `${API_BASE_URL}${url}`;
             console.log('Request URL:', fullUrl);
+            console.log('Request headers:', headers);
             console.log('Request options:', options);
             
             const response = await fetch(fullUrl, {
                 ...options,
-                headers
+                headers,
+                credentials: 'include'
             });
 
             console.log('Response status:', response.status);
@@ -59,12 +62,6 @@ const Api = {
             } catch (e) {
                 console.error('JSON parse error:', e);
                 return { code: 500, message: '服务器返回非JSON格式: ' + text.substring(0, 100) };
-            }
-
-            if (response.status === 401) {
-                this.clearToken();
-                window.location.href = '/hotel-share/login.html';
-                return;
             }
 
             return data;
@@ -119,6 +116,14 @@ const Api = {
     room: {
         search: (data) => Api.post('/room/search', data),
         getById: (id) => Api.get(`/room/${id}`)
+    },
+
+    // 需求相关API
+    demand: {
+        create: (data) => Api.post('/demand/create', data),
+        getPool: (params) => Api.get(`/demand/pool?${new URLSearchParams(params)}`),
+        join: (id) => Api.post(`/demand/${id}/join`, {}),
+        leave: (id) => Api.post(`/demand/${id}/leave`, {})
     },
 
     // 匹配相关API
@@ -287,6 +292,45 @@ const Utils = {
     logout() {
         Api.clearToken();
         window.location.href = '/hotel-share/login.html';
+    },
+
+    initDateConstraints(checkInId, checkOutId) {
+        const checkInInput = document.getElementById(checkInId);
+        const checkOutInput = document.getElementById(checkOutId);
+        
+        if (!checkInInput || !checkOutInput) {
+            console.warn('initDateConstraints: 未找到日期输入框', checkInId, checkOutId);
+            return;
+        }
+        
+        const today = new Date().toISOString().split('T')[0];
+        
+        checkInInput.min = today;
+        checkOutInput.min = today;
+        
+        checkInInput.addEventListener('change', function() {
+            const checkInDate = this.value;
+            
+            if (checkInDate) {
+                checkOutInput.min = checkInDate;
+                
+                const currentCheckOut = checkOutInput.value;
+                if (currentCheckOut && currentCheckOut < checkInDate) {
+                    checkOutInput.value = '';
+                    Utils.showMessage('退房日期已清空，请重新选择', 'warning');
+                }
+            }
+        });
+        
+        checkOutInput.addEventListener('change', function() {
+            const checkInDate = checkInInput.value;
+            const checkOutDate = this.value;
+            
+            if (checkInDate && checkOutDate && checkOutDate < checkInDate) {
+                this.value = '';
+                Utils.showMessage('退房日期不能早于入住日期', 'error');
+            }
+        });
     }
 };
 

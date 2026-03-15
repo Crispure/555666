@@ -1,5 +1,11 @@
 package com.hotelshare.service.impl;
 
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -8,11 +14,6 @@ import com.hotelshare.common.PageResult;
 import com.hotelshare.entity.SharePost;
 import com.hotelshare.mapper.SharePostMapper;
 import com.hotelshare.service.SharePostService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 public class SharePostServiceImpl extends ServiceImpl<SharePostMapper, SharePost> implements SharePostService {
@@ -61,8 +62,14 @@ public class SharePostServiceImpl extends ServiceImpl<SharePostMapper, SharePost
 
     @Override
     public PageResult<SharePost> getPostPage(Long current, Long size, Integer hotelId) {
-        IPage<SharePost> page = postMapper.selectPostsWithDetailPage(new Page<>(current, size), hotelId);
-        return new PageResult<>(page.getTotal(), current, size, page.getRecords());
+        Page<SharePost> page = new Page<>(current, size);
+        page.setSearchCount(false);
+        IPage<SharePost> result = postMapper.selectPostsWithDetailPage(page, hotelId);
+        Long total = postMapper.selectCount(
+            new LambdaQueryWrapper<SharePost>().eq(SharePost::getStatus, 1)
+                .eq(hotelId != null, SharePost::getHotelId, hotelId)
+        );
+        return new PageResult<>(total, current, size, result.getRecords());
     }
 
     @Override

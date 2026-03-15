@@ -113,8 +113,8 @@ public interface ShareDemandMapper extends BaseMapper<ShareDemand> {
             "d.check_in_date AS checkInDate, d.check_out_date AS checkOutDate, d.max_budget AS maxBudget, " +
             "d.gender_requirement AS genderRequirement, d.status AS status, d.remark, d.min_people AS minPeople, " +
             "d.max_people AS maxPeople, d.current_people AS currentPeople, d.create_time AS createTime, d.update_time AS updateTime, " +
-            "u.username, u.avatar, u.credit_score AS creditScore, u.bio, " +
-            "h.hotel_name AS hotelName, h.hotel_image AS hotelImage, h.hotel_address AS hotelAddress, h.hotel_description AS hotelDescription, " +
+            "u.username, u.avatar, u.credit_score AS creditScore, " +
+            "h.hotel_name AS hotelName, h.address AS hotelAddress, h.description AS hotelDescription, " +
             "r.room_type AS roomType, r.price AS roomPrice, r.max_people AS roomMaxPeople, r.description AS roomDescription " +
             "FROM ShareDemand d " +
             "LEFT JOIN [User] u ON d.user_id = u.user_id " +
