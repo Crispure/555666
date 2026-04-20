@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼房需求详情 - 酒店拼房</title>
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <style>
+        .detail-container {
+            max-width: 800px;
+            margin: 100px auto 40px;
+            padding: 0 20px;
+        }
+        .detail-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        .detail-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 30px;
+            position: relative;
+        }
+        .detail-header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 30px;
+            background: white;
+            border-radius: 20px 20px 0 0;
+        }
+        .header-content {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+        }
+        .publisher-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            border: 3px solid white;
+        }
+        .publisher-info h1 {
+            font-size: 24px;
+            margin: 0 0 8px;
+        }
+        .publisher-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .detail-body {
+            padding: 30px;
+        }
+        .info-section {
+            margin-bottom: 24px;
+        }
+        .info-section h3 {
+            font-size: 16px;
+            color: #333;
+            margin: 0 0 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        .info-item {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 12px;
+        }
+        .info-item .label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 6px;
+        }
+        .info-item .value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        .info-item .value.highlight {
+            color: #667eea;
+        }
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .tag-item {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #667eea15, #764ba215);
+            border: 1px solid #667eea30;
+            border-radius: 20px;
+            font-size: 14px;
+            color: #667eea;
+        }
+        .participants-section {
+            margin-top: 24px;
+        }
+        .participant-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .participant-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: #f8f9fa;
+            border-radius: 20px;
+        }
+        .participant-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .detail-footer {
+            padding: 20px 30px 30px;
+            display: flex;
+            gap: 12px;
+            border-top: 1px solid #f0f0f0;
+        }
+        .detail-footer .btn {
+            flex: 1;
+            padding: 14px;
+            font-size: 16px;
+        }
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .status-badge.searching {
+            background: #e8f5e9;
+            color: #27ae60;
+        }
+        .status-badge.matched {
+            background: #e3f2fd;
+            color: #2196f3;
+        }
+        .status-badge.closed {
+            background: #fce4ec;
+            color: #e91e63;
+        }
+        .loading-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+        }
+        .error-container {
+            text-align: center;
+            padding: 60px 20px;
+        }
+        .error-container h2 {
+            color: #e53935;
+            margin-bottom: 16px;
+        }
+        .remark-box {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.8;
+        }
+        .credit-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 12px;
+            font-size: 13px;
+        }
+        @media (max-width: 600px) {
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+            .publisher-meta {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="navbar"></div>
+
+    <main class="detail-container">
+        <div id="detailApp">
+            <div v-if="loading" class="loading-container">
+                <el-icon class="is-loading" :size="48" color="#667eea">
+                    <svg viewBox="0 0 1024 1024"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z" fill="currentColor"/><path d="M512 140c-205.4 0-372 166.6-372 372s166.6 372 372 372 372-166.6 372-372-166.6-372-372-372zm0 668c-163.3 0-296-132.7-296-296S348.7 216 512 216s296 132.7 296 296-132.7 296-296 296z" fill="currentColor" opacity=".3"/></svg>
+                </el-icon>
+                <p style="margin-top: 16px; color: #666;">加载中...</p>
+            </div>
+
+            <div v-else-if="error" class="error-container">
+                <h2>{{ error }}</h2>
+                <el-button type="primary" @click="goBack">返回上一页</el-button>
+            </div>
+
+            <div v-else-if="demand" class="detail-card">
+                <div class="detail-header">
+                    <div class="header-content">
+                        <div class="publisher-avatar">
+                            {{ (demand.username || '用').charAt(0).toUpperCase() }}
+                        </div>
+                        <div class="publisher-info">
+                            <h1>{{ demand.username || '用户' }}</h1>
+                            <div class="publisher-meta">
+                                <span class="credit-badge">
+                                    ⭐ 信用分: {{ demand.creditScore || 80 }}
+                                </span>
+                                <span class="status-badge" :class="getStatusClass(demand.status)">
+                                    {{ getStatusText(demand.status) }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-body">
+                    <div class="info-section">
+                        <h3>🏨 酒店信息</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="label">酒店名称</div>
+                                <div class="value">{{ demand.hotelName || '未设置' }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="label">房型</div>
+                                <div class="value">{{ demand.roomType || '标准间' }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="label">酒店地址</div>
+                                <div class="value">{{ demand.hotelAddress || '暂无' }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="label">房间价格</div>
+                                <div class="value highlight">¥{{ demand.roomPrice || '0' }}/晚</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-section">
+                        <h3>📅 入住信息</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="label">入住日期</div>
+                                <div class="value highlight">{{ formatDate(demand.checkInDate) }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="label">退房日期</div>
+                                <div class="value highlight">{{ formatDate(demand.checkOutDate) }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="label">预算范围</div>
+                                <div class="value">¥{{ demand.maxBudget || '不限' }}</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="label">性别要求</div>
+                                <div class="value">{{ getGenderText(demand.genderRequirement) }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-section">
+                        <h3>👥 拼房情况</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="label">人数范围</div>
+                                <div class="value">{{ demand.minPeople || 1 }} - {{ demand.maxPeople || 2 }} 人</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="label">当前人数</div>
+                                <div class="value highlight">{{ demand.currentPeople || 1 }} / {{ demand.maxPeople || 2 }} 人</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-section" v-if="demand.tags">
+                        <h3>🏷️ Ta 的标签</h3>
+                        <div class="tags-container">
+                            <span class="tag-item" v-for="tag in parseTags(demand.tags)" :key="tag">
+                                {{ tag }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="info-section" v-if="demand.remark">
+                        <h3>📝 备注说明</h3>
+                        <div class="remark-box">
+                            {{ demand.remark }}
+                        </div>
+                    </div>
+
+                    <div class="participants-section" v-if="demand.participants && demand.participants.length > 0">
+                        <h3>🤝 已加入的伙伴</h3>
+                        <div class="participant-list">
+                            <div class="participant-item" v-for="p in demand.participants" :key="p.participantId">
+                                <div class="participant-avatar">{{ (p.username || '用').charAt(0).toUpperCase() }}</div>
+                                <span>{{ p.username || '用户' }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-footer">
+                    <el-button size="large" @click="goBack">返回</el-button>
+                    <el-button 
+                        type="primary" 
+                        size="large" 
+                        @click="joinDemand"
+                        :disabled="!canJoin"
+                        :loading="joining"
+                    >
+                        {{ joinButtonText }}
+                    </el-button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="footer"></div>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/element-plus"></script>
+    <script src="https://unpkg.com/element-plus/dist/locale/zh-cn.js"></script>
+    <script src="js/common.js"></script>
+    <script>
+        const { createApp, ref, computed, onMounted } = Vue;
+
+        const app = createApp({
+            setup() {
+                const demand = ref(null);
+                const loading = ref(true);
+                const error = ref(null);
+                const joining = ref(false);
+                const demandId = ref(null);
+
+                const canJoin = computed(() => {
+                    if (!demand.value) return false;
+                    if (demand.value.status !== 0) return false;
+                    if (demand.value.joined) return false;
+                    if (demand.value.currentPeople >= demand.value.maxPeople) return false;
+                    return true;
+                });
+
+                const joinButtonText = computed(() => {
+                    if (!demand.value) return '申请拼房';
+                    if (demand.value.joined) return '已加入';
+                    if (demand.value.status === 1) return '已匹配';
+                    if (demand.value.status === 2) return '已关闭';
+                    if (demand.value.currentPeople >= demand.value.maxPeople) return '已满员';
+                    return '申请拼房';
+                });
+
+                const loadDemandDetail = async () => {
+                    const urlParams = new URLSearchParams(window.location.search);
+                    const id = urlParams.get('id') || urlParams.get('demandId');
+                    
+                    console.log('[demand-detail] URL参数解析:', { 
+                        search: window.location.search,
+                        id: id 
+                    });
+                    
+                    if (!id) {
+                        error.value = '缺少需求ID参数';
+                        loading.value = false;
+                        return;
+                    }
+                    
+                    demandId.value = id;
+
+                    try {
+                        console.log('[demand-detail] 发起请求:', `/demand/${id}`);
+                        
+                        const result = await Api.demand.getById(id);
+                        
+                        console.log('[demand-detail] 响应结果:', result);
+
+                        if (result.code === 200 && result.data) {
+                            demand.value = result.data;
+                        } else {
+                            error.value = result.message || '加载失败';
+                        }
+                    } catch (e) {
+                        console.error('[demand-detail] 加载详情失败:', e);
+                        error.value = '网络错误，请稍后重试';
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const joinDemand = async () => {
+                    if (!canJoin.value) return;
+                    
+                    joining.value = true;
+                    try {
+                        const result = await Api.demand.join(demandId.value, {});
+
+                        if (result.code === 200) {
+                            ElementPlus.ElMessage.success('申请成功！');
+                            demand.value.joined = true;
+                            demand.value.currentPeople = (demand.value.currentPeople || 1) + 1;
+                            if (result.data && result.data.participants) {
+                                demand.value.participants = result.data.participants;
+                            }
+                        } else {
+                            ElementPlus.ElMessage.error(result.message || '申请失败');
+                        }
+                    } catch (e) {
+                        console.error('申请失败:', e);
+                        ElementPlus.ElMessage.error('网络错误，请稍后重试');
+                    } finally {
+                        joining.value = false;
+                    }
+                };
+
+                const goBack = () => {
+                    if (window.history.length > 1) {
+                        window.history.back();
+                    } else {
+                        window.location.href = 'index.html';
+                    }
+                };
+
+                const formatDate = (dateStr) => {
+                    if (!dateStr) return '未设置';
+                    const date = new Date(dateStr);
+                    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                };
+
+                const getStatusText = (status) => {
+                    switch (status) {
+                        case 0: return '寻找中';
+                        case 1: return '已匹配';
+                        case 2: return '已关闭';
+                        default: return '未知';
+                    }
+                };
+
+                const getStatusClass = (status) => {
+                    switch (status) {
+                        case 0: return 'searching';
+                        case 1: return 'matched';
+                        case 2: return 'closed';
+                        default: return '';
+                    }
+                };
+
+                const getGenderText = (gender) => {
+                    switch (gender) {
+                        case 0: return '不限';
+                        case 1: return '仅限男生';
+                        case 2: return '仅限女生';
+                        default: return '不限';
+                    }
+                };
+
+                const parseTags = (tagsStr) => {
+                    if (!tagsStr) return [];
+                    return tagsStr.split(',').map(t => t.trim()).filter(t => t);
+                };
+
+                onMounted(() => {
+                    loadDemandDetail();
+                });
+
+                return {
+                    demand,
+                    loading,
+                    error,
+                    joining,
+                    canJoin,
+                    joinButtonText,
+                    joinDemand,
+                    goBack,
+                    formatDate,
+                    getStatusText,
+                    getStatusClass,
+                    getGenderText,
+                    parseTags
+                };
+            }
+        });
+
+        app.use(ElementPlus, { locale: ElementPlusLocaleZhCn });
+        app.mount('#detailApp');
+    </script>
+</body>
+</html>

@@ -17,11 +17,6 @@ public class NotificationController {
     
     @Autowired
     private NotificationService notificationService;
-
-    private Integer getCurrentUserId(HttpServletRequest request) {
-        Object userIdObj = request.getAttribute("userId");
-        return (userIdObj != null) ? Integer.parseInt(userIdObj.toString()) : 1;
-    }
     
     @GetMapping("/list")
     public Result<Map<String, Object>> getNotifications(
@@ -29,7 +24,7 @@ public class NotificationController {
             @RequestParam(defaultValue = "10") Long size,
             @RequestParam(required = false) Boolean unreadOnly,
             HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         PageResult<Notification> pageResult = notificationService.getNotificationPage(userId, current, size, unreadOnly);
         int unreadCount = notificationService.getUnreadCount(userId);
@@ -46,7 +41,7 @@ public class NotificationController {
     
     @GetMapping("/unread-count")
     public Result<Map<String, Object>> getUnreadCount(HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         int count = notificationService.getUnreadCount(userId);
         
         Map<String, Object> data = new HashMap<>();
@@ -63,7 +58,7 @@ public class NotificationController {
     
     @PutMapping("/read-all")
     public Result<Void> markAllAsRead(HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         notificationService.markAllAsRead(userId);
         return Result.success();
     }

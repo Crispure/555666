@@ -2,7 +2,6 @@ package com.hotelshare.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.lang.NonNull;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -22,20 +21,17 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(jwtInterceptor)
                 .addPathPatterns("/api/**")
                 .excludePathPatterns(
-                        "/api/user/login",
                         "/api/user/register",
-                        "/api/user/reset-password",
-                        "/error"
+                        "/api/user/login",
+                        "/api/hotel/**",
+                        "/api/room/**",
+                        "/api/post/list",
+                        "/api/post/*/comments",
+                        "/api/demand/search",
+                        "/api/demand/pool",
+                        "/api/demand/detail/*",
+                        "/api/upload/**",
+                        "/api/test/**"
                 );
-    }
-
-    @Override
-    public void addCorsMappings(@NonNull CorsRegistry registry) {
-        registry.addMapping("/**")
-                .allowedOriginPatterns("*")
-                .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                .allowedHeaders("*")
-                .allowCredentials(true)
-                .maxAge(3600);
     }
 }

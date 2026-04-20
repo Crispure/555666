@@ -11,8 +11,8 @@
 ### 1. 安装 SQL Server
 
 如果你还没有安装 SQL Server，可以下载：
-- [SQL Server 2025](https://www.microsoft.com/zh-cn/sql-server/sql-server-downloads) (推荐)
-- 或者使用 Docker: `docker run -e "ACCEPT_EULA=Y" -e "SA_PASSWORD=YourStrong@Passw0rd" -p 1433:1433 -d mcr.microsoft.com/mssql/server:2025-latest`
+- [SQL Server 2022 Express](https://www.microsoft.com/zh-cn/sql-server/sql-server-downloads) (免费版)
+- 或者使用 Docker: `docker run -e "ACCEPT_EULA=Y" -e "SA_PASSWORD=YourStrong@Passw0rd" -p 1433:1433 -d mcr.microsoft.com/mssql/server:2022-latest`
 
 ### 2. 执行数据库脚本
 

@@ -46,7 +46,7 @@ public class SocialController {
     
     @Autowired
     private ShareDemandService shareDemandService;
-    
+
     @Autowired
     private CommentService commentService;
     
@@ -58,15 +58,14 @@ public class SocialController {
 
     private static final String UPLOAD_DIR = "uploads/";
 
-    private Integer getCurrentUserId(HttpServletRequest request) {
-        Object userIdObj = request.getAttribute("userId");
-        return (userIdObj != null) ? Integer.parseInt(userIdObj.toString()) : 1;
-    }
-
     @PostMapping("/post/create")
     public Result<SharePost> createPost(@Valid @RequestBody PostCreateDTO createDTO, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
+        if (userId == null) {
+            return Result.error("请先登录后再发布帖子");
+        }
+
         String title = createDTO.getTitle();
         if (title == null || title.trim().isEmpty()) {
             return Result.error("标题不能为空");
@@ -117,8 +116,8 @@ public class SocialController {
 
             return Result.success(post);
         } catch (Exception e) {
-            return Result.error("发布失败: " + e.getMessage());
-        }
+                return Result.error("发布失败: " + e.getMessage());
+            }
     }
 
     @GetMapping("/post/list")
@@ -164,7 +163,7 @@ public class SocialController {
 
     @DeleteMapping("/post/{id}")
     public Result<Void> deletePost(@PathVariable Integer id, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
 
         SharePost post = sharePostService.getById(id);
         if (post == null) {
@@ -183,7 +182,7 @@ public class SocialController {
 
     @PostMapping("/comment/create")
     public Result<Comment> createComment(@Valid @RequestBody CommentCreateDTO createDTO, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
 
         Comment comment = new Comment();
         comment.setPostId(createDTO.getPostId());
@@ -218,7 +217,7 @@ public class SocialController {
     
     @DeleteMapping("/comment/{id}")
     public Result<Void> deleteComment(@PathVariable Integer id, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         Comment comment = commentService.getById(id);
         if (comment == null) {

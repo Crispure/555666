@@ -169,8 +169,7 @@ public interface ShareDemandMapper extends BaseMapper<ShareDemand> {
             "AND d.hotel_id = #{hotelId} " +
             "AND d.check_in_date >= #{checkInDate} " +
             "AND d.check_out_date <= #{checkOutDate} " +
-            "AND d.gender_requirement = #{genderRequirement} " +
-            "ORDER BY d.create_time DESC")
+            "AND d.gender_requirement = #{genderRequirement}")
     IPage<ShareDemand> selectDemandsWithDetail(
             Page<ShareDemand> page,
             @Param("hotelId") Integer hotelId,

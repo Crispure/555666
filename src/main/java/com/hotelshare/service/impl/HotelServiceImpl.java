@@ -149,4 +149,11 @@ public class HotelServiceImpl extends ServiceImpl<HotelMapper, Hotel> implements
         }
         return page.getRecords().get(0).getPrice();
     }
+
+    @Override
+    public List<Hotel> getHotelsByCity(String city) {
+        LambdaQueryWrapper<Hotel> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Hotel::getCity, city);
+        return list(wrapper);
+    }
 }

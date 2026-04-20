@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.Data;
 import java.math.BigDecimal;
 import java.util.Date;
@@ -18,8 +19,23 @@ public class ShareDemand {
     private Integer userId;
     private Integer hotelId;
     private Integer roomId;
+    
+    /**
+     * 入住日期
+     * 使用 @JsonFormat 注解解决时区问题
+     * pattern: 指定日期格式为年-月-日
+     * timezone: 指定时区为东八区(北京时间)
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd", timezone = "GMT+8")
     private Date checkInDate;
+    
+    /**
+     * 退房日期
+     * 使用 @JsonFormat 注解解决时区问题
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd", timezone = "GMT+8")
     private Date checkOutDate;
+    
     private BigDecimal maxBudget;
     private Integer genderRequirement;
     private Integer status;
@@ -27,7 +43,18 @@ public class ShareDemand {
     private Integer minPeople;
     private Integer maxPeople;
     private Integer currentPeople;
+    
+    /**
+     * 创建时间
+     * 使用 @JsonFormat 注解格式化为完整的日期时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Date createTime;
+    
+    /**
+     * 更新时间
+     */
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
     private Date updateTime;
     
     @TableField(exist = false)
@@ -51,7 +78,9 @@ public class ShareDemand {
     @TableField(exist = false)
     private boolean joined;
     
-    // 扩展字段 - 用于需求池展示
+    @TableField(exist = false)
+    private String hotelImage;
+    
     @TableField(exist = false)
     private String hotelAddress;
     
@@ -68,13 +97,13 @@ public class ShareDemand {
     private String roomDescription;
     
     @TableField(exist = false)
-    private Integer matchScore;
-    
-    @TableField(exist = false)
-    private String city;
+    private String bio;
     
     @TableField(exist = false)
     private String tags;
+    
+    @TableField(exist = false)
+    private List<String> tagList;
     
     public static final int STATUS_SEARCHING = 0;
     public static final int STATUS_MATCHED = 1;

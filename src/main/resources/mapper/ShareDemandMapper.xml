@@ -2,8 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.hotelshare.mapper.ShareDemandMapper">
 
-    <!-- 查询需求池列表（只查询状态为寻找中的需求） -->
-    <!-- 排序由 Service 层通过 page.addOrder() 动态传入 -->
     <select id="selectDemandPool" resultType="com.hotelshare.entity.ShareDemand">
         SELECT d.demand_id AS demandId, d.user_id AS userId, d.hotel_id AS hotelId, d.room_id AS roomId,
                d.check_in_date AS checkInDate, d.check_out_date AS checkOutDate, d.max_budget AS maxBudget,

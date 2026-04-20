@@ -39,7 +39,7 @@
 
 - JDK 21+
 - Maven 3.6+
-- SQL Server 2025
+- SQL Server 2019+
 - 现代浏览器
 
 ### 安装步骤

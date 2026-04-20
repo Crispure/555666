@@ -1,6 +1,5 @@
 package com.hotelshare.controller;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -46,29 +45,22 @@ public class ShareDemandController {
     @Autowired
     private CreditService creditService;
 
-    private Integer getCurrentUserId(HttpServletRequest request) {
-        Object userIdObj = request.getAttribute("userId");
-        Integer userId = (userIdObj != null) ? Integer.parseInt(userIdObj.toString()) : 1;
-        logger.debug("获取用户ID: userId={}, 来源={}", userId, userIdObj != null ? "Token解析" : "默认值");
-        return userId;
-    }
-
     @PostMapping("/create")
     public Result<Map<String, Object>> createDemand(
             @Valid @RequestBody ShareDemandCreateDTO dto,
             HttpServletRequest request) {
         
-        Integer userId = getCurrentUserId(request);
-        logger.info("[排查日志] 发布需求 - 从 request 获取的 userId: {}", userId);
+        Integer userId = (Integer) request.getAttribute("userId");
+        logger.info("创建拼房需求 - userId: {}, hotelId: {}", userId, dto.getHotelId());
         
         if (userId == null) {
-            logger.error("[排查日志] 发布需求 - userId 为 null，认证可能有问题");
-            return Result.error("用户未登录或认证信息无效");
+            logger.warn("userId 为 null，可能未登录或token无效");
+            return Result.error("请先登录");
         }
         
         if (!creditService.isUserEligibleForMatching(userId)) {
             int creditScore = creditService.getUserCreditScore(userId);
-            logger.info("[排查日志] 发布需求 - 信用分不足: userId={}, creditScore={}", userId, creditScore);
+            logger.warn("用户信用分不足: userId={}, creditScore={}", userId, creditScore);
             return Result.error("您的信用分不足（当前：" + creditScore + "分），无法发布拼房需求");
         }
         
@@ -96,7 +88,7 @@ public class ShareDemandController {
             return Result.error("需求不存在");
         }
         
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         if (userId != null) {
             demand.setJoined(participantService.hasJoined(demandId, userId));
         }
@@ -109,14 +101,14 @@ public class ShareDemandController {
 
     @GetMapping("/my")
     public Result<List<ShareDemand>> getMyDemands(HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         List<ShareDemand> demands = demandService.getUserDemands(userId);
         return Result.success(demands);
     }
     
     @GetMapping("/joined")
     public Result<List<ShareDemand>> getJoinedDemands(HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         logger.info("[排查日志-读取] 用户 {} 请求已加入的需求列表", userId);
         
         List<ShareDemand> demands = participantService.getJoinedDemands(userId);
@@ -145,7 +137,7 @@ public class ShareDemandController {
             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate checkOutDate,
             HttpServletRequest request) {
         
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         if (!creditService.isUserEligibleForMatching(userId)) {
             return Result.error("信用分不足，无法查看匹配");
@@ -166,7 +158,7 @@ public class ShareDemandController {
             @RequestParam Integer status,
             HttpServletRequest request) {
         
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         ShareDemand demand = demandService.getById(demandId);
         
         if (demand == null) {
@@ -186,7 +178,7 @@ public class ShareDemandController {
             @PathVariable Integer demandId,
             HttpServletRequest request) {
         
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         boolean success = demandService.closeDemand(demandId, userId);
         
         return success ? Result.success() : Result.error("关闭失败");
@@ -205,7 +197,7 @@ public class ShareDemandController {
         PageResult<ShareDemand> result = demandService.searchDemands(
                 current, size, hotelId, checkInDate, checkOutDate, genderRequirement);
         
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         if (userId != null) {
             for (ShareDemand demand : result.getRecords()) {
                 demand.setJoined(participantService.hasJoined(demand.getDemandId(), userId));
@@ -221,7 +213,7 @@ public class ShareDemandController {
             @RequestBody(required = false) Map<String, String> body,
             HttpServletRequest request) {
         
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         if (!creditService.isUserEligibleForMatching(userId)) {
             int creditScore = creditService.getUserCreditScore(userId);
@@ -261,7 +253,7 @@ public class ShareDemandController {
             @PathVariable Integer demandId,
             HttpServletRequest request) {
         
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         try {
             boolean success = participantService.leaveDemand(demandId, userId);
@@ -288,6 +280,10 @@ public class ShareDemandController {
         return Result.success("已修复 " + fixed + " 条需求的参与人数");
     }
     
+    /**
+     * 获取需求池列表（广场）
+     * 只返回状态为寻找中的需求
+     */
     @GetMapping("/pool")
     public Result<PageResult<ShareDemand>> getDemandPool(
             @RequestParam(defaultValue = "1") Long current,
@@ -301,7 +297,8 @@ public class ShareDemandController {
         PageResult<ShareDemand> result = demandService.getDemandPool(
                 current, size, keyword, genderRequirement, startDate, endDate);
         
-        Integer userId = getCurrentUserId(request);
+        // 如果用户已登录，标记已加入的需求
+        Integer userId = (Integer) request.getAttribute("userId");
         if (userId != null) {
             for (ShareDemand demand : result.getRecords()) {
                 demand.setJoined(participantService.hasJoined(demand.getDemandId(), userId));
@@ -311,28 +308,9 @@ public class ShareDemandController {
         return Result.success(result);
     }
     
-    @GetMapping("/smart-match")
-    public Result<PageResult<ShareDemand>> smartMatch(
-            @RequestParam(required = false) String city,
-            @RequestParam(required = false) BigDecimal budget,
-            @RequestParam(required = false) String tags,
-            @RequestParam(defaultValue = "1") Long current,
-            @RequestParam(defaultValue = "10") Long size,
-            HttpServletRequest request) {
-        
-        Integer userId = getCurrentUserId(request);
-        
-        PageResult<ShareDemand> result = demandService.smartMatch(city, budget, tags, current, size);
-        
-        if (userId != null) {
-            for (ShareDemand demand : result.getRecords()) {
-                demand.setJoined(participantService.hasJoined(demand.getDemandId(), userId));
-            }
-        }
-        
-        return Result.success(result);
-    }
-    
+    /**
+     * 获取需求详情（包含完整信息）
+     */
     @GetMapping("/detail/{demandId}")
     public Result<ShareDemand> getDemandDetail(@PathVariable Integer demandId) {
         ShareDemand demand = demandService.getDemandDetailWithFullInfo(demandId);
@@ -340,5 +318,29 @@ public class ShareDemandController {
             return Result.error("需求不存在");
         }
         return Result.success(demand);
+    }
+    
+    @GetMapping("/smart-match")
+    public Result<List<Map<String, Object>>> smartMatch(
+            @RequestParam(required = false) String city,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate checkInDate,
+            @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate checkOutDate,
+            @RequestParam(required = false) Integer genderRequirement,
+            HttpServletRequest request) {
+        
+        Integer userId = (Integer) request.getAttribute("userId");
+        if (userId == null) {
+            return Result.error("请先登录");
+        }
+        
+        if (!creditService.isUserEligibleForMatching(userId)) {
+            int creditScore = creditService.getUserCreditScore(userId);
+            return Result.error("您的信用分不足（当前：" + creditScore + "分），无法使用智能匹配");
+        }
+        
+        List<Map<String, Object>> matches = demandService.smartMatch(
+                userId, city, checkInDate, checkOutDate, genderRequirement);
+        
+        return Result.success(matches);
     }
 }

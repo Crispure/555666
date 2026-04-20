@@ -935,8 +935,33 @@
         }
 
         function openPostModal() {
-            if (!Utils.checkLogin()) return;
+            console.log('===== openPostModal 开始执行 =====');
+            console.log('当前 token:', localStorage.getItem('token') ? '存在' : '不存在');
+            console.log('当前 userInfo:', localStorage.getItem('userInfo'));
+            
+            if (!Utils.checkLogin()) {
+                console.warn('用户未登录，阻止打开模态框');
+                return;
+            }
+            
+            console.log('登录检查通过，打开模态框');
             document.getElementById('postModal').classList.add('active');
+            loadHotelsForPost();
+        }
+        
+        async function loadHotelsForPost() {
+            try {
+                const result = await Api.hotel.getList({ page: 1, size: 100 });
+                if (result.code === 200 && result.data && result.data.records) {
+                    const select = document.getElementById('postHotel');
+                    select.innerHTML = '<option value="">不关联酒店</option>';
+                    result.data.records.forEach(hotel => {
+                        select.innerHTML += `<option value="${hotel.hotelId}">${hotel.hotelName}</option>`;
+                    });
+                }
+            } catch (e) {
+                console.error('加载酒店列表失败:', e);
+            }
         }
 
         function closePostModal() {
@@ -953,22 +978,41 @@
         }
 
         async function submitPost() {
-            const title = document.getElementById('postTitle').value.trim();
-            const content = document.getElementById('postContent').value.trim();
-            const hotelId = document.getElementById('postHotel').value;
+            console.log('===== submitPost 开始执行 =====');
+            
+            const titleElement = document.getElementById('postTitle');
+            const contentElement = document.getElementById('postContent');
+            const hotelElement = document.getElementById('postHotel');
+            
+            console.log('表单元素:', { titleElement, contentElement, hotelElement });
+            
+            const title = titleElement ? titleElement.value.trim() : '';
+            const content = contentElement ? contentElement.value.trim() : '';
+            const hotelId = hotelElement ? hotelElement.value : '';
+            
+            console.log('表单数据:', { title, content, hotelId });
+            console.log('标题长度:', title.length);
+            console.log('内容长度:', content.length);
             
             if (!title || title.length < 5) {
+                console.warn('校验失败: 标题不满足条件 - title:', title, 'length:', title.length);
                 Utils.showMessage('标题至少需要5个字', 'warning');
                 return;
             }
             
             if (!content || content.length < 10) {
+                console.warn('校验失败: 内容不满足条件 - content:', content, 'length:', content.length);
                 Utils.showMessage('内容至少需要10个字', 'warning');
                 return;
             }
             
+            const payload = { title, content, hotelId: hotelId || null };
+            console.log('准备发送的 payload:', JSON.stringify(payload, null, 2));
+            console.log('调用 Api.posts.create...');
+            
             try {
-                const result = await Api.posts.create({ title, content, hotelId: hotelId || null });
+                const result = await Api.posts.create(payload);
+                console.log('API 返回结果:', result);
                 
                 if (result.code === 200) {
                     Utils.showMessage('发布成功', 'success');

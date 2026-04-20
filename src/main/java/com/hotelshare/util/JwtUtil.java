@@ -51,19 +51,7 @@ public class JwtUtil {
     
     public Integer getUserIdFromToken(String token) {
         Claims claims = parseToken(token);
-        Object userId = claims.get("userId");
-        if (userId == null) {
-            return null;
-        }
-        // 处理不同数字类型
-        if (userId instanceof Integer) {
-            return (Integer) userId;
-        } else if (userId instanceof Long) {
-            return ((Long) userId).intValue();
-        } else if (userId instanceof String) {
-            return Integer.parseInt((String) userId);
-        }
-        return null;
+        return claims.get("userId", Integer.class);
     }
     
     public String getUsernameFromToken(String token) {
@@ -73,18 +61,6 @@ public class JwtUtil {
     
     public Integer getRoleFromToken(String token) {
         Claims claims = parseToken(token);
-        Object role = claims.get("role");
-        if (role == null) {
-            return null;
-        }
-        // 处理不同数字类型
-        if (role instanceof Integer) {
-            return (Integer) role;
-        } else if (role instanceof Long) {
-            return ((Long) role).intValue();
-        } else if (role instanceof String) {
-            return Integer.parseInt((String) role);
-        }
-        return null;
+        return claims.get("role", Integer.class);
     }
 }

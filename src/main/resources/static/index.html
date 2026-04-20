@@ -3,384 +3,442 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>酒店拼房 - 找室友，省房费</title>
+    <title>酒店拼房 - 智能匹配，找室友</title>
     <link rel="stylesheet" href="css/common.css">
     <link rel="stylesheet" href="css/index.css">
     <style>
-        .search-form {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 16px;
-            max-width: 900px;
+        .match-results {
+            max-width: 1200px;
             margin: 0 auto;
+            padding: 20px;
         }
-        
-        .form-group-full {
-            grid-column: 1 / -1;
-        }
-        
-        .tags-container {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 8px;
-        }
-        
-        .tag-checkbox {
-            display: none;
-        }
-        
-        .tag-label {
-            display: inline-flex;
-            align-items: center;
-            padding: 6px 14px;
-            background: rgba(255, 255, 255, 0.9);
-            border: 2px solid #e0e0e0;
-            border-radius: 20px;
-            font-size: 13px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-        
-        .tag-checkbox:checked + .tag-label {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border-color: transparent;
-        }
-        
-        .tag-label:hover {
-            border-color: #667eea;
-        }
-        
-        .btn-match {
-            grid-column: 1 / -1;
-            padding: 16px 32px;
-            font-size: 18px;
-            font-weight: 600;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
-            border-radius: 30px;
-            color: white;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-        }
-        
-        .btn-match:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.6);
-        }
-        
-        .btn-match:disabled {
-            opacity: 0.7;
-            cursor: not-allowed;
-            transform: none;
-        }
-        
-        /* 匹配加载动画 */
-        .match-loading-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.8);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 10000;
-            opacity: 0;
-            visibility: hidden;
-            transition: all 0.3s ease;
-        }
-        
-        .match-loading-overlay.active {
-            opacity: 1;
-            visibility: visible;
-        }
-        
-        .ai-spinner {
-            width: 120px;
-            height: 120px;
-            position: relative;
-        }
-        
-        .ai-spinner::before,
-        .ai-spinner::after {
-            content: '';
-            position: absolute;
-            border-radius: 50%;
-        }
-        
-        .ai-spinner::before {
-            width: 100%;
-            height: 100%;
-            border: 4px solid transparent;
-            border-top-color: #667eea;
-            border-right-color: #764ba2;
-            animation: spin 1s linear infinite;
-        }
-        
-        .ai-spinner::after {
-            width: 70%;
-            height: 70%;
-            top: 15%;
-            left: 15%;
-            border: 4px solid transparent;
-            border-bottom-color: #667eea;
-            border-left-color: #764ba2;
-            animation: spin 0.6s linear infinite reverse;
-        }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-        
-        .ai-spinner-icon {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 32px;
-        }
-        
-        .loading-text {
-            color: white;
-            font-size: 18px;
-            margin-top: 24px;
+        .match-results h2 {
             text-align: center;
-        }
-        
-        .loading-text h3 {
-            margin: 0 0 8px;
-            font-size: 20px;
-        }
-        
-        .loading-text p {
-            margin: 0;
-            opacity: 0.7;
-            font-size: 14px;
-        }
-        
-        .loading-dots::after {
-            content: '';
-            animation: dots 1.5s steps(4, end) infinite;
-        }
-        
-        @keyframes dots {
-            0%, 20% { content: ''; }
-            40% { content: '.'; }
-            60% { content: '..'; }
-            80%, 100% { content: '...'; }
-        }
-        
-        /* 匹配成功弹窗 */
-        .match-result-modal {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.7);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 10001;
-            opacity: 0;
-            visibility: hidden;
-            transition: all 0.3s ease;
-        }
-        
-        .match-result-modal.active {
-            opacity: 1;
-            visibility: visible;
-        }
-        
-        .match-result-card {
-            background: white;
-            border-radius: 24px;
-            padding: 32px;
-            max-width: 420px;
-            width: 90%;
-            text-align: center;
-            transform: scale(0.9);
-            transition: transform 0.3s ease;
-            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
-        }
-        
-        .match-result-modal.active .match-result-card {
-            transform: scale(1);
-        }
-        
-        .match-success-header {
-            font-size: 24px;
-            font-weight: 700;
+            margin-bottom: 20px;
             color: #333;
-            margin-bottom: 24px;
+        }
+        .match-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 16px;
+            display: flex;
+            gap: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.5s ease forwards;
+        }
+        .match-card:nth-child(1) { animation-delay: 0.1s; }
+        .match-card:nth-child(2) { animation-delay: 0.2s; }
+        .match-card:nth-child(3) { animation-delay: 0.3s; }
+        .match-card:nth-child(4) { animation-delay: 0.4s; }
+        .match-card:nth-child(5) { animation-delay: 0.5s; }
+        .match-card:nth-child(n+6) { animation-delay: 0.6s; }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
         }
         
-        .match-score-circle {
-            width: 160px;
-            height: 160px;
-            margin: 0 auto 24px;
-            position: relative;
+        .match-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
         }
-        
-        .match-score-circle svg {
-            transform: rotate(-90deg);
-        }
-        
-        .match-score-circle .bg-circle {
-            fill: none;
-            stroke: #f0f0f0;
-            stroke-width: 12;
-        }
-        
-        .match-score-circle .progress-circle {
-            fill: none;
-            stroke: url(#scoreGradient);
-            stroke-width: 12;
-            stroke-linecap: round;
-            stroke-dasharray: 440;
-            stroke-dashoffset: 440;
-            transition: stroke-dashoffset 1s ease;
-        }
-        
-        .match-score-text {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            text-align: center;
-        }
-        
-        .match-score-number {
-            font-size: 42px;
-            font-weight: 800;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        
-        .match-score-label {
-            font-size: 14px;
-            color: #666;
-            margin-top: 4px;
-        }
-        
         .match-user-info {
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 16px;
-            padding: 16px;
-            background: #f8f9fa;
-            border-radius: 16px;
-            margin-bottom: 24px;
+            gap: 12px;
+            min-width: 180px;
         }
-        
-        .match-user-avatar {
-            width: 56px;
-            height: 56px;
+        .match-avatar {
+            width: 60px;
+            height: 60px;
             border-radius: 50%;
-            background: linear-gradient(135deg, #667eea, #764ba2);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            font-weight: 600;
+            object-fit: cover;
+            background: #e0e0e0;
         }
-        
-        .match-user-details {
-            text-align: left;
+        .match-user-detail h4 {
+            margin: 0 0 4px 0;
+            color: #333;
         }
-        
-        .match-user-name {
+        .match-user-detail p {
+            margin: 0;
+            font-size: 12px;
+            color: #666;
+        }
+        .match-content {
+            flex: 1;
+        }
+        .match-hotel {
             font-size: 16px;
             font-weight: 600;
             color: #333;
+            margin-bottom: 8px;
         }
-        
-        .match-hotel-name {
-            font-size: 13px;
+        .match-info {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            font-size: 14px;
             color: #666;
-            margin-top: 4px;
+            margin-bottom: 12px;
         }
-        
-        .match-date-info {
+        .match-info span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .match-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .match-tag {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 4px 10px;
+            border-radius: 12px;
             font-size: 12px;
-            color: #999;
-            margin-top: 2px;
         }
-        
-        .match-actions {
+        .match-score {
+            min-width: 100px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .score-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #4caf50;
+        }
+        .score-label {
+            font-size: 12px;
+            color: #666;
+        }
+        .match-scores {
             display: flex;
             gap: 12px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #888;
         }
-        
-        .match-actions .btn {
-            flex: 1;
-            padding: 14px 20px;
-            border-radius: 12px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
+        .match-scores span {
+            display: flex;
+            align-items: center;
+            gap: 4px;
         }
-        
-        .btn-view-match {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            border: none;
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+            animation: fadeIn 0.5s ease;
         }
-        
-        .btn-view-match:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-        }
-        
-        .btn-view-more {
-            background: white;
-            color: #667eea;
-            border: 2px solid #667eea;
-        }
-        
-        .btn-view-more:hover {
-            background: #f8f9ff;
-        }
-        
-        .no-match-result {
-            padding: 40px 20px;
-        }
-        
-        .no-match-icon {
-            font-size: 48px;
+        .no-results-icon {
+            font-size: 64px;
             margin-bottom: 16px;
         }
+
+        /* ==================== AI深度计算加载动画样式 ==================== */
         
-        .no-match-text {
-            color: #666;
-            margin-bottom: 24px;
+        .ai-loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        
+        .ai-loading-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .ai-loading-content {
+            text-align: center;
+            color: white;
+            max-width: 600px;
+            padding: 40px;
+        }
+        
+        .ai-loading-icon {
+            width: 120px;
+            height: 120px;
+            margin: 0 auto 30px;
+            position: relative;
+        }
+        
+        .ai-loading-icon::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 3px solid transparent;
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: aiSpin 1s linear infinite;
+        }
+        
+        .ai-loading-icon::after {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            bottom: 15px;
+            border: 3px solid transparent;
+            border-top-color: #7b2cbf;
+            border-radius: 50%;
+            animation: aiSpin 0.8s linear infinite reverse;
+        }
+        
+        @keyframes aiSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .ai-brain-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 0.8; }
+        }
+        
+        .ai-loading-title {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf, #00d4ff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientMove 2s linear infinite;
+        }
+        
+        @keyframes gradientMove {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+        
+        .ai-loading-text {
+            font-size: 18px;
+            color: #a0a0a0;
+            margin-bottom: 30px;
+            min-height: 27px;
+            transition: opacity 0.3s ease;
+        }
+        
+        .ai-loading-text.fade {
+            opacity: 0;
+        }
+        
+        .ai-progress-bar {
+            width: 100%;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        
+        .ai-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+        
+        .ai-loading-steps {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .ai-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            opacity: 0.3;
+            transition: opacity 0.3s ease;
+        }
+        
+        .ai-step.active {
+            opacity: 1;
+        }
+        
+        .ai-step.completed {
+            opacity: 1;
+        }
+        
+        .ai-step.completed .ai-step-icon {
+            background: #4caf50;
+            border-color: #4caf50;
+        }
+        
+        .ai-step-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid #00d4ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            background: transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .ai-step.active .ai-step-icon {
+            background: rgba(0, 212, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+        
+        .ai-step-label {
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .ai-step.active .ai-step-label,
+        .ai-step.completed .ai-step-label {
+            color: #fff;
+        }
+        
+        .ai-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        
+        .ai-particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #00d4ff;
+            border-radius: 50%;
+            opacity: 0.5;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.5; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 1; }
+        }
+        
+        .ai-data-stream {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        
+        .ai-data-line {
+            position: absolute;
+            width: 2px;
+            background: linear-gradient(to bottom, transparent, #00d4ff, transparent);
+            animation: dataFlow 2s linear infinite;
+            opacity: 0.3;
+        }
+        
+        @keyframes dataFlow {
+            0% { transform: translateY(-100%); }
+            100% { transform: translateY(100vh); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
     </style>
 </head>
 <body>
     <div id="navbar"></div>
 
+    <!-- AI深度计算加载遮罩层 -->
+    <div class="ai-loading-overlay" id="aiLoadingOverlay">
+        <div class="ai-particles" id="aiParticles"></div>
+        <div class="ai-data-stream" id="aiDataStream"></div>
+        
+        <div class="ai-loading-content">
+            <div class="ai-loading-icon">
+                <span class="ai-brain-icon">🧠</span>
+            </div>
+            
+            <h2 class="ai-loading-title">AI 深度计算引擎</h2>
+            
+            <p class="ai-loading-text" id="aiLoadingText">正在初始化智能匹配系统...</p>
+            
+            <div class="ai-progress-bar">
+                <div class="ai-progress-fill" id="aiProgressFill"></div>
+            </div>
+            
+            <div class="ai-loading-steps">
+                <div class="ai-step" id="aiStep1">
+                    <div class="ai-step-icon">📊</div>
+                    <span class="ai-step-label">特征提取</span>
+                </div>
+                <div class="ai-step" id="aiStep2">
+                    <div class="ai-step-icon">🔮</div>
+                    <span class="ai-step-label">向量建模</span>
+                </div>
+                <div class="ai-step" id="aiStep3">
+                    <div class="ai-step-icon">📐</div>
+                    <span class="ai-step-label">相似度计算</span>
+                </div>
+                <div class="ai-step" id="aiStep4">
+                    <div class="ai-step-icon">🎯</div>
+                    <span class="ai-step-label">方案生成</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <main class="main-content">
         <section class="hero-banner">
             <div class="hero-content">
-                <h1 class="hero-title">找室友，省房费，旅途更精彩</h1>
-                <p class="hero-subtitle">AI 智能匹配 · 实名认证 · 信用保障</p>
+                <h1 class="hero-title">智能匹配，找室友，省房费</h1>
+                <p class="hero-subtitle">基于多维向量余弦相似度与文本相似度的混合推荐算法 · 精准匹配最合适的室友</p>
                 
-                <form class="search-form" id="searchForm">
+                <form class="search-form" id="matchForm">
                     <div class="form-group">
                         <label class="form-label">目的地城市</label>
-                        <select class="form-control form-select" name="city" id="indexCity">
-                            <option value="">选择城市</option>
+                        <select class="form-control form-select" name="city" id="citySelect">
+                            <option value="">全部城市</option>
                             <option value="北京">北京</option>
                             <option value="上海">上海</option>
                             <option value="广州">广州</option>
@@ -394,50 +452,25 @@
                     
                     <div class="form-group">
                         <label class="form-label">入住日期</label>
-                        <input type="date" class="form-control" name="checkInDate" id="indexCheckIn">
+                        <input type="date" class="form-control" name="checkInDate" id="checkInDate" required>
                     </div>
                     
                     <div class="form-group">
                         <label class="form-label">退房日期</label>
-                        <input type="date" class="form-control" name="checkOutDate" id="indexCheckOut">
+                        <input type="date" class="form-control" name="checkOutDate" id="checkOutDate" required>
                     </div>
                     
                     <div class="form-group">
-                        <label class="form-label">预期预算（元/晚）</label>
-                        <input type="number" class="form-control" name="budget" id="indexBudget" placeholder="如：300" min="0" step="50">
+                        <label class="form-label">室友性别</label>
+                        <select class="form-control form-select" name="genderRequirement" id="genderRequirement">
+                            <option value="0">不限</option>
+                            <option value="1">男</option>
+                            <option value="2">女</option>
+                        </select>
                     </div>
                     
-                    <div class="form-group form-group-full">
-                        <label class="form-label">生活习惯标签（可多选）</label>
-                        <div class="tags-container">
-                            <input type="checkbox" id="tag1" class="tag-checkbox" value="早睡早起">
-                            <label for="tag1" class="tag-label">🌅 早睡早起</label>
-                            
-                            <input type="checkbox" id="tag2" class="tag-checkbox" value="夜猫子">
-                            <label for="tag2" class="tag-label">🦉 夜猫子</label>
-                            
-                            <input type="checkbox" id="tag3" class="tag-checkbox" value="不打呼噜">
-                            <label for="tag3" class="tag-label">😴 不打呼噜</label>
-                            
-                            <input type="checkbox" id="tag4" class="tag-checkbox" value="不抽烟">
-                            <label for="tag4" class="tag-label">🚭 不抽烟</label>
-                            
-                            <input type="checkbox" id="tag5" class="tag-checkbox" value="爱干净">
-                            <label for="tag5" class="tag-label">✨ 爱干净</label>
-                            
-                            <input type="checkbox" id="tag6" class="tag-checkbox" value="游戏党">
-                            <label for="tag6" class="tag-label">🎮 游戏党</label>
-                            
-                            <input type="checkbox" id="tag7" class="tag-checkbox" value="安静">
-                            <label for="tag7" class="tag-label">🤫 安静</label>
-                            
-                            <input type="checkbox" id="tag8" class="tag-checkbox" value="爱聊天">
-                            <label for="tag8" class="tag-label">💬 爱聊天</label>
-                        </div>
-                    </div>
-                    
-                    <button type="button" class="btn-match" id="smartMatchBtn" onclick="smartMatch()">
-                        🎯 AI 智能匹配
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        🎯 智能匹配室友
                     </button>
                 </form>
                 
@@ -458,6 +491,11 @@
             </div>
         </section>
 
+        <section class="match-results" id="matchResultsSection" style="display: none;">
+            <h2>🎯 智能匹配结果</h2>
+            <div id="matchResults"></div>
+        </section>
+
         <section class="section">
             <h2 class="section-title">推荐酒店</h2>
             <p class="section-subtitle">精选热门酒店，品质住宿体验</p>
@@ -466,32 +504,32 @@
         </section>
 
         <section class="features-section">
-            <h2 class="section-title">为什么选择我们</h2>
-            <p class="section-subtitle">安全、便捷、省心的拼房体验</p>
+            <h2 class="section-title">混合推荐算法</h2>
+            <p class="section-subtitle">多维向量余弦相似度 + 文本相似度 · 精准匹配</p>
             
             <div class="features-grid">
                 <div class="feature-item">
-                    <div class="feature-icon">🔒</div>
-                    <h3 class="feature-title">安全认证</h3>
-                    <p class="feature-desc">实名认证 + 信用体系，确保每一位用户真实可靠</p>
+                    <div class="feature-icon">📐</div>
+                    <h3 class="feature-title">余弦相似度</h3>
+                    <p class="feature-desc">构建多维特征向量，计算用户间余弦相似度</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">📝</div>
+                    <h3 class="feature-title">文本相似度</h3>
+                    <p class="feature-desc">基于Jaccard相似度分析用户简介与需求</p>
+                </div>
+                
+                <div class="feature-item">
+                    <div class="feature-icon">⚖️</div>
+                    <h3 class="feature-title">加权融合</h3>
+                    <p class="feature-desc">70%向量相似度 + 30%文本相似度综合评分</p>
                 </div>
                 
                 <div class="feature-item">
                     <div class="feature-icon">🎯</div>
-                    <h3 class="feature-title">智能匹配</h3>
-                    <p class="feature-desc">基于兴趣标签的智能算法，找到最合适的室友</p>
-                </div>
-                
-                <div class="feature-item">
-                    <div class="feature-icon">💰</div>
-                    <h3 class="feature-title">省钱实惠</h3>
-                    <p class="feature-desc">拼房分摊房费，让旅途更加经济实惠</p>
-                </div>
-                
-                <div class="feature-item">
-                    <div class="feature-icon">💬</div>
-                    <h3 class="feature-title">社交互动</h3>
-                    <p class="feature-desc">拼房广场分享旅行心得，结识志同道合的朋友</p>
+                    <h3 class="feature-title">精准推荐</h3>
+                    <p class="feature-desc">多维度硬性过滤，确保匹配结果精准有效</p>
                 </div>
             </div>
         </section>
@@ -499,28 +537,133 @@
 
     <div id="footer"></div>
 
-    <!-- AI 匹配加载动画 -->
-    <div class="match-loading-overlay" id="matchLoadingOverlay">
-        <div class="ai-spinner">
-            <span class="ai-spinner-icon">🤖</span>
-        </div>
-        <div class="loading-text">
-            <h3>AI 正在为您匹配<span class="loading-dots"></span></h3>
-            <p>分析 50,000+ 用户数据，寻找最佳室友</p>
-        </div>
-    </div>
-
-    <!-- 匹配结果弹窗 -->
-    <div class="match-result-modal" id="matchResultModal">
-        <div class="match-result-card" id="matchResultCard">
-            <!-- 动态填充 -->
-        </div>
-    </div>
-
     <script src="js/common.js"></script>
     <script>
-        let matchResultData = null;
-        
+        /* ==================== AI深度计算动画配置 ==================== */
+        const AI_LOADING_CONFIG = {
+            duration: 3000,
+            textInterval: 800,
+            texts: [
+                '正在提取用户多维行为特征...',
+                '构建高维空间向量模型...',
+                '计算余弦相似度与文本重合度...',
+                '正在生成最优匹配方案...'
+            ],
+            steps: ['aiStep1', 'aiStep2', 'aiStep3', 'aiStep4']
+        };
+
+        let aiLoadingState = {
+            currentTextIndex: 0,
+            currentStepIndex: 0,
+            textIntervalId: null,
+            progressIntervalId: null
+        };
+
+        function initAiParticles() {
+            const container = document.getElementById('aiParticles');
+            container.innerHTML = '';
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'ai-particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 3 + 's';
+                particle.style.animationDuration = (2 + Math.random() * 2) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        function initAiDataStream() {
+            const container = document.getElementById('aiDataStream');
+            container.innerHTML = '';
+            for (let i = 0; i < 15; i++) {
+                const line = document.createElement('div');
+                line.className = 'ai-data-line';
+                line.style.left = Math.random() * 100 + '%';
+                line.style.height = (50 + Math.random() * 100) + 'px';
+                line.style.animationDelay = Math.random() * 2 + 's';
+                line.style.animationDuration = (1.5 + Math.random() * 1) + 's';
+                container.appendChild(line);
+            }
+        }
+
+        function showAiLoading() {
+            initAiParticles();
+            initAiDataStream();
+            
+            const overlay = document.getElementById('aiLoadingOverlay');
+            const progressFill = document.getElementById('aiProgressFill');
+            const loadingText = document.getElementById('aiLoadingText');
+            
+            aiLoadingState = {
+                currentTextIndex: 0,
+                currentStepIndex: 0,
+                textIntervalId: null,
+                progressIntervalId: null
+            };
+            
+            AI_LOADING_CONFIG.steps.forEach(stepId => {
+                const step = document.getElementById(stepId);
+                step.classList.remove('active', 'completed');
+            });
+            
+            progressFill.style.width = '0%';
+            loadingText.textContent = AI_LOADING_CONFIG.texts[0];
+            document.getElementById(AI_LOADING_CONFIG.steps[0]).classList.add('active');
+            
+            overlay.classList.add('active');
+            
+            const startTime = Date.now();
+            const duration = AI_LOADING_CONFIG.duration;
+            
+            aiLoadingState.progressIntervalId = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min((elapsed / duration) * 100, 100);
+                progressFill.style.width = progress + '%';
+            }, 50);
+            
+            aiLoadingState.textIntervalId = setInterval(() => {
+                aiLoadingState.currentTextIndex++;
+                
+                if (aiLoadingState.currentTextIndex < AI_LOADING_CONFIG.texts.length) {
+                    loadingText.classList.add('fade');
+                    
+                    setTimeout(() => {
+                        loadingText.textContent = AI_LOADING_CONFIG.texts[aiLoadingState.currentTextIndex];
+                        loadingText.classList.remove('fade');
+                    }, 150);
+                    
+                    const prevStepId = AI_LOADING_CONFIG.steps[aiLoadingState.currentTextIndex - 1];
+                    const currentStepId = AI_LOADING_CONFIG.steps[aiLoadingState.currentTextIndex];
+                    
+                    document.getElementById(prevStepId).classList.remove('active');
+                    document.getElementById(prevStepId).classList.add('completed');
+                    document.getElementById(currentStepId).classList.add('active');
+                }
+            }, AI_LOADING_CONFIG.textInterval);
+        }
+
+        function hideAiLoading() {
+            clearInterval(aiLoadingState.textIntervalId);
+            clearInterval(aiLoadingState.progressIntervalId);
+            
+            AI_LOADING_CONFIG.steps.forEach(stepId => {
+                const step = document.getElementById(stepId);
+                step.classList.remove('active');
+                step.classList.add('completed');
+            });
+            
+            const progressFill = document.getElementById('aiProgressFill');
+            progressFill.style.width = '100%';
+            
+            setTimeout(() => {
+                const overlay = document.getElementById('aiLoadingOverlay');
+                overlay.classList.remove('active');
+            }, 300);
+        }
+
+        /* ==================== 页面功能函数 ==================== */
+
         function renderHotels(hotels) {
             const grid = document.getElementById('hotelGrid');
             grid.innerHTML = hotels.map(hotel => `
@@ -557,20 +700,118 @@
             window.location.href = `hotel-detail.html?id=${hotelId}`;
         }
 
-        function getSelectedTags() {
-            const tags = [];
-            document.querySelectorAll('.tag-checkbox:checked').forEach(cb => {
-                tags.push(cb.value);
-            });
-            return tags.join(',');
+        function renderMatchResults(matches) {
+            const container = document.getElementById('matchResults');
+            const section = document.getElementById('matchResultsSection');
+            
+            if (!matches || matches.length === 0) {
+                section.style.display = 'block';
+                section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                container.innerHTML = `
+                    <div class="no-results">
+                        <div class="no-results-icon">🔍</div>
+                        <h3>暂无匹配结果</h3>
+                        <p>没有找到符合条件的拼房需求，请尝试调整筛选条件</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            section.style.display = 'block';
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            
+            container.innerHTML = matches.map((match, index) => `
+                <div class="match-card" onclick="goToDemandDetail(${match.demandId})" style="animation-delay: ${index * 0.1}s">
+                    <div class="match-user-info">
+                        <img src="${match.avatar || 'https://via.placeholder.com/60'}" alt="${match.username}" class="match-avatar">
+                        <div class="match-user-detail">
+                            <h4>${match.username}</h4>
+                            <p>${match.age ? match.age + '岁' : ''} ${match.gender === 'M' ? '男' : match.gender === 'F' ? '女' : ''}</p>
+                            <p>信用分: ${match.creditScore}</p>
+                        </div>
+                    </div>
+                    <div class="match-content">
+                        <div class="match-hotel">🏨 ${match.hotelName || '待定酒店'}</div>
+                        <div class="match-info">
+                            <span>📍 ${match.city || ''}</span>
+                            <span>🛏️ ${match.roomType || '未选房型'}</span>
+                            <span>📅 ${formatDate(match.checkInDate)} ~ ${formatDate(match.checkOutDate)}</span>
+                            <span>👥 ${match.currentPeople || 0}/${match.maxPeople || 2}人</span>
+                            <span>👤 ${match.genderRequirementText || '不限性别'}</span>
+                        </div>
+                        ${match.commonTags && match.commonTags.length > 0 ? `
+                            <div class="match-tags">
+                                ${match.commonTags.map(tag => `<span class="match-tag">${tag}</span>`).join('')}
+                            </div>
+                        ` : ''}
+                        <div class="match-scores">
+                            <span>📍 位置: ${match.locationScore}</span>
+                            <span>📅 日期: ${match.dateScore}</span>
+                            <span>📐 余弦相似度: ${(match.cosineSimilarity * 100).toFixed(1)}%</span>
+                            <span>📝 文本相似度: ${(match.textSimilarity * 100).toFixed(1)}%</span>
+                        </div>
+                    </div>
+                    <div class="match-score">
+                        <div class="score-value">${match.matchScore}</div>
+                        <div class="score-label">匹配度</div>
+                    </div>
+                </div>
+            `).join('');
         }
 
-        async function smartMatch() {
-            const city = document.getElementById('indexCity').value;
-            const checkInDate = document.getElementById('indexCheckIn').value;
-            const checkOutDate = document.getElementById('indexCheckOut').value;
-            const budget = document.getElementById('indexBudget').value;
-            const tags = getSelectedTags();
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return `${date.getMonth() + 1}/${date.getDate()}`;
+        }
+
+        function goToDemandDetail(demandId) {
+            window.location.href = `demand-detail.html?demandId=${demandId}`;
+        }
+
+        async function performSmartMatch(params) {
+            try {
+                const result = await Api.demand.smartMatch(params);
+                
+                if (result.code === 200) {
+                    renderMatchResults(result.data);
+                } else {
+                    const container = document.getElementById('matchResults');
+                    container.innerHTML = `
+                        <div class="no-results">
+                            <div class="no-results-icon">⚠️</div>
+                            <h3>${result.message || '匹配失败'}</h3>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('智能匹配失败:', error);
+                const container = document.getElementById('matchResults');
+                container.innerHTML = `
+                    <div class="no-results">
+                        <div class="no-results-icon">❌</div>
+                        <h3>网络错误</h3>
+                        <p>请稍后重试</p>
+                    </div>
+                `;
+            }
+        }
+
+        document.getElementById('matchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!Utils.checkLogin()) {
+                Utils.showMessage('请先登录后再使用智能匹配', 'warning');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 1500);
+                return;
+            }
+            
+            const checkInDate = document.getElementById('checkInDate').value;
+            const checkOutDate = document.getElementById('checkOutDate').value;
+            const city = document.getElementById('citySelect').value;
+            const genderRequirement = document.getElementById('genderRequirement').value;
 
             if (!checkInDate || !checkOutDate) {
                 Utils.showMessage('请选择入住和退房日期', 'warning');
@@ -582,165 +823,22 @@
                 return;
             }
 
-            const today = new Date().toISOString().split('T')[0];
-            if (checkInDate < today) {
-                Utils.showMessage('入住日期不能早于今天', 'warning');
-                return;
+            const params = {
+                checkInDate: checkInDate,
+                checkOutDate: checkOutDate
+            };
+            if (city) params.city = city;
+            if (genderRequirement && genderRequirement !== '0') {
+                params.genderRequirement = genderRequirement;
             }
 
-            const btn = document.getElementById('smartMatchBtn');
-            btn.disabled = true;
+            showAiLoading();
 
-            showLoadingAnimation();
-
-            try {
-                let url = `/demand/smart-match?current=1&size=10`;
-                if (city) url += `&city=${encodeURIComponent(city)}`;
-                if (budget) url += `&budget=${budget}`;
-                if (tags) url += `&tags=${encodeURIComponent(tags)}`;
-
-                const result = await Api.get(url);
-
-                await new Promise(resolve => setTimeout(resolve, 1500));
-
-                hideLoadingAnimation();
-
-                if (result.code === 200 && result.data && result.data.records && result.data.records.length > 0) {
-                    matchResultData = result.data;
-                    showMatchResult(result.data.records[0], city, budget, tags);
-                } else {
-                    showNoMatchResult(city, checkInDate, checkOutDate, budget, tags);
-                }
-            } catch (error) {
-                console.error('匹配失败:', error);
-                hideLoadingAnimation();
-                Utils.showMessage('匹配失败，请稍后重试', 'error');
-            } finally {
-                btn.disabled = false;
-            }
-        }
-
-        function showLoadingAnimation() {
-            document.getElementById('matchLoadingOverlay').classList.add('active');
-        }
-
-        function hideLoadingAnimation() {
-            document.getElementById('matchLoadingOverlay').classList.remove('active');
-        }
-
-        function showMatchResult(bestMatch, city, budget, tags) {
-            const score = bestMatch.matchScore || 0;
-            const circumference = 2 * Math.PI * 70;
-            const offset = circumference - (score / 100) * circumference;
-            
-            const avatar = bestMatch.username ? bestMatch.username.charAt(0).toUpperCase() : 'U';
-            const checkIn = bestMatch.checkInDate ? formatDate(bestMatch.checkInDate) : '';
-            const checkOut = bestMatch.checkOutDate ? formatDate(bestMatch.checkOutDate) : '';
-
-            const cardHtml = `
-                <div class="match-success-header">
-                    🎉 发现高契合度拼房伙伴！
-                </div>
-                
-                <div class="match-score-circle">
-                    <svg width="160" height="160">
-                        <defs>
-                            <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                                <stop offset="0%" style="stop-color:#667eea"/>
-                                <stop offset="100%" style="stop-color:#764ba2"/>
-                            </linearGradient>
-                        </defs>
-                        <circle class="bg-circle" cx="80" cy="80" r="70"/>
-                        <circle class="progress-circle" cx="80" cy="80" r="70" 
-                            style="stroke-dashoffset: ${offset}"/>
-                    </svg>
-                    <div class="match-score-text">
-                        <div class="match-score-number">${score}%</div>
-                        <div class="match-score-label">灵魂契合</div>
-                    </div>
-                </div>
-                
-                <div class="match-user-info">
-                    <div class="match-user-avatar">${avatar}</div>
-                    <div class="match-user-details">
-                        <div class="match-user-name">${bestMatch.username || '匿名用户'}</div>
-                        <div class="match-hotel-name">🏨 ${bestMatch.hotelName || '酒店待定'}</div>
-                        <div class="match-date-info">📅 ${checkIn} ~ ${checkOut}</div>
-                    </div>
-                </div>
-                
-                <div class="match-actions">
-                    <button class="btn btn-view-match" onclick="viewMatchDetail(${bestMatch.demandId})">
-                        👋 直接查看TA
-                    </button>
-                    <button class="btn btn-view-more" onclick="viewMoreMatches('${city}', '${budget}', '${tags}')">
-                        查看更多
-                    </button>
-                </div>
-            `;
-
-            document.getElementById('matchResultCard').innerHTML = cardHtml;
-            document.getElementById('matchResultModal').classList.add('active');
-        }
-
-        function showNoMatchResult(city, checkInDate, checkOutDate, budget, tags) {
-            const cardHtml = `
-                <div class="no-match-result">
-                    <div class="no-match-icon">🔍</div>
-                    <div class="no-match-text">
-                        暂未找到完全匹配的拼房伙伴<br>
-                        <small>试试调整筛选条件？</small>
-                    </div>
-                    <div class="match-actions">
-                        <button class="btn btn-view-match" onclick="goToDemands('${city}', '${checkInDate}', '${checkOutDate}')">
-                            浏览需求池
-                        </button>
-                        <button class="btn btn-view-more" onclick="closeMatchModal()">
-                            继续搜索
-                        </button>
-                    </div>
-                </div>
-            `;
-
-            document.getElementById('matchResultCard').innerHTML = cardHtml;
-            document.getElementById('matchResultModal').classList.add('active');
-        }
-
-        function closeMatchModal() {
-            document.getElementById('matchResultModal').classList.remove('active');
-        }
-
-        function viewMatchDetail(demandId) {
-            closeMatchModal();
-            window.location.href = `demands.html?highlight=${demandId}`;
-        }
-
-        function viewMoreMatches(city, budget, tags) {
-            closeMatchModal();
-            let url = 'demands.html?';
-            const params = [];
-            if (city) params.push(`city=${encodeURIComponent(city)}`);
-            if (budget) params.push(`budget=${budget}`);
-            if (tags) params.push(`tags=${encodeURIComponent(tags)}`);
-            url += params.join('&');
-            window.location.href = url;
-        }
-
-        function goToDemands(city, checkInDate, checkOutDate) {
-            closeMatchModal();
-            let url = 'demands.html?';
-            const params = [];
-            if (city) params.push(`city=${encodeURIComponent(city)}`);
-            if (checkInDate) params.push(`startDate=${checkInDate}`);
-            if (checkOutDate) params.push(`endDate=${checkOutDate}`);
-            url += params.join('&');
-            window.location.href = url;
-        }
-
-        function formatDate(dateStr) {
-            if (!dateStr) return '';
-            return dateStr.substring(0, 10);
-        }
+            setTimeout(async () => {
+                await performSmartMatch(params);
+                hideAiLoading();
+            }, AI_LOADING_CONFIG.duration);
+        });
 
         function setDefaultDates() {
             const today = new Date();
@@ -749,8 +847,8 @@
             const dayAfter = new Date(today);
             dayAfter.setDate(dayAfter.getDate() + 2);
 
-            document.getElementById('indexCheckIn').value = tomorrow.toISOString().split('T')[0];
-            document.getElementById('indexCheckOut').value = dayAfter.toISOString().split('T')[0];
+            document.getElementById('checkInDate').value = tomorrow.toISOString().split('T')[0];
+            document.getElementById('checkOutDate').value = dayAfter.toISOString().split('T')[0];
         }
 
         async function loadHotels() {
@@ -765,16 +863,9 @@
             }
         }
 
-        document.getElementById('matchResultModal').addEventListener('click', function(e) {
-            if (e.target === this) {
-                closeMatchModal();
-            }
-        });
-
         document.addEventListener('DOMContentLoaded', () => {
             setDefaultDates();
             loadHotels();
-            Utils.initDateConstraints('indexCheckIn', 'indexCheckOut');
         });
     </script>
 </body>

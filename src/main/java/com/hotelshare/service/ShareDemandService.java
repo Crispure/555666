@@ -5,10 +5,10 @@ import com.hotelshare.common.PageResult;
 import com.hotelshare.dto.ShareDemandCreateDTO;
 import com.hotelshare.entity.ShareDemand;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 
 public interface ShareDemandService extends IService<ShareDemand> {
     
@@ -34,6 +34,6 @@ public interface ShareDemandService extends IService<ShareDemand> {
     
     ShareDemand getDemandDetailWithFullInfo(Integer demandId);
     
-    PageResult<ShareDemand> smartMatch(String city, BigDecimal budget, String tags, 
-            Long current, Long size);
+    List<Map<String, Object>> smartMatch(Integer userId, String city, LocalDate checkInDate, 
+            LocalDate checkOutDate, Integer genderRequirement);
 }

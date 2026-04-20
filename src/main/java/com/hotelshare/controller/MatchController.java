@@ -2,6 +2,7 @@ package com.hotelshare.controller;
 
 import com.hotelshare.common.Result;
 import com.hotelshare.dto.MatchRequestDTO;
+import com.hotelshare.dto.MatchResultDTO;
 import com.hotelshare.dto.MatchStatusDTO;
 import com.hotelshare.entity.ShareMatch;
 import com.hotelshare.entity.ShareRequest;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.sql.Date;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,14 +42,9 @@ public class MatchController {
     @Autowired
     private CreditService creditService;
 
-    private Integer getCurrentUserId(HttpServletRequest request) {
-        Object userIdObj = request.getAttribute("userId");
-        return (userIdObj != null) ? Integer.parseInt(userIdObj.toString()) : 1;
-    }
-
     @PostMapping("/request")
     public Result<Void> createMatchRequest(@Valid @RequestBody MatchRequestDTO requestDTO, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         if (!creditService.isUserEligibleForMatching(userId)) {
             int creditScore = creditService.getUserCreditScore(userId);
@@ -74,7 +71,7 @@ public class MatchController {
             @RequestParam(defaultValue = "1") Long page,
             @RequestParam(defaultValue = "10") Long size,
             HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         if (!creditService.isUserEligibleForMatching(userId)) {
             int creditScore = creditService.getUserCreditScore(userId);
@@ -93,24 +90,60 @@ public class MatchController {
             result.put("total", recommendations.size());
             return Result.success(result);
         } else {
-            List<ShareRequest> requests = shareRequestService.getRequestsByUserId(userId);
             Map<String, Object> result = new HashMap<>();
-            result.put("records", requests);
-            result.put("total", requests.size());
+            result.put("records", new ArrayList<>());
+            result.put("total", 0);
+            result.put("message", "请选择房间和日期进行匹配");
+            return Result.success(result);
+        }
+    }
+
+    @GetMapping("/recommendations-with-tags")
+    public Result<Map<String, Object>> getRecommendationsWithTags(
+            @RequestParam(required = false) Integer roomId,
+            @RequestParam(required = false) String checkInDate,
+            @RequestParam(required = false) String checkOutDate,
+            @RequestParam(required = false) List<String> tags,
+            @RequestParam(defaultValue = "1") Long page,
+            @RequestParam(defaultValue = "10") Long size,
+            HttpServletRequest request) {
+        Integer userId = (Integer) request.getAttribute("userId");
+        
+        if (!creditService.isUserEligibleForMatching(userId)) {
+            int creditScore = creditService.getUserCreditScore(userId);
+            Map<String, Object> errorResult = new HashMap<>();
+            errorResult.put("creditBlocked", true);
+            errorResult.put("creditScore", creditScore);
+            errorResult.put("threshold", CreditService.CREDIT_THRESHOLD);
+            errorResult.put("message", "您的信用分不足（当前：" + creditScore + "分），无法查看匹配推荐。信用分需达到" + CreditService.CREDIT_THRESHOLD + "分才能参与拼房。");
+            return Result.success(errorResult);
+        }
+
+        if (roomId != null && checkInDate != null && checkOutDate != null) {
+            List<MatchResultDTO> recommendations = matchService.findMatchesWithTags(userId, roomId, checkInDate, checkOutDate, tags);
+            Map<String, Object> result = new HashMap<>();
+            result.put("records", recommendations);
+            result.put("total", recommendations.size());
+            return Result.success(result);
+        } else {
+            Map<String, Object> result = new HashMap<>();
+            result.put("records", new ArrayList<>());
+            result.put("total", 0);
+            result.put("message", "请选择房间和日期进行匹配");
             return Result.success(result);
         }
     }
 
     @GetMapping("/received")
     public Result<List<ShareMatch>> getReceivedRequests(HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         List<ShareMatch> matches = shareMatchService.getReceivedRequests(userId);
         return Result.success(matches);
     }
 
     @PutMapping("/{matchId}/status")
     public Result<Void> updateMatchStatus(@PathVariable Integer matchId, @Valid @RequestBody MatchStatusDTO statusDTO, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
 
         ShareMatch match = shareMatchService.getById(matchId);
         if (match == null) {
@@ -152,7 +185,7 @@ public class MatchController {
 
     @GetMapping("/poster")
     public Result<Map<String, Object>> getPosterData(@RequestParam Integer requestId, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
 
         ShareRequest shareRequest = shareRequestService.getById(requestId);
         if (shareRequest == null || !shareRequest.getUserId().equals(userId)) {

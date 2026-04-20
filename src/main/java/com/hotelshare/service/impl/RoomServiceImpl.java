@@ -11,6 +11,7 @@ import com.hotelshare.service.RoomService;
 import org.springframework.stereotype.Service;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -77,5 +78,12 @@ public class RoomServiceImpl extends ServiceImpl<RoomMapper, Room> implements Ro
         stats.put("occupancyRate", Math.round(occupancyRate * 100) / 100.0);
 
         return stats;
+    }
+
+    @Override
+    public List<Room> getRoomsByHotelId(Integer hotelId) {
+        LambdaQueryWrapper<Room> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Room::getHotelId, hotelId);
+        return list(wrapper);
     }
 }

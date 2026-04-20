@@ -36,11 +36,6 @@ public class PostController {
     @Autowired
     private UserCreditService userCreditService;
 
-    private Integer getCurrentUserId(HttpServletRequest request) {
-        Object userIdObj = request.getAttribute("userId");
-        return (userIdObj != null) ? Integer.parseInt(userIdObj.toString()) : 1;
-    }
-
     @GetMapping
     public Result<PageResult<SharePost>> getPostList(
             @RequestParam(defaultValue = "1") Long current,
@@ -63,7 +58,7 @@ public class PostController {
         Map<String, Object> result = new HashMap<>();
         result.put("post", post);
         
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         if (userId != null) {
             result.put("isFavorited", postFavoriteService.isFavorited(userId, postId));
         }
@@ -75,7 +70,7 @@ public class PostController {
 
     @PostMapping("/{postId}/favorite")
     public Result<Void> addFavorite(@PathVariable Integer postId, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         SharePost post = sharePostService.getById(postId);
         if (post == null) {
@@ -88,7 +83,7 @@ public class PostController {
 
     @DeleteMapping("/{postId}/favorite")
     public Result<Void> removeFavorite(@PathVariable Integer postId, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         boolean success = postFavoriteService.removeFavorite(userId, postId);
         return success ? Result.success() : Result.error("取消收藏失败");
@@ -96,7 +91,7 @@ public class PostController {
 
     @PostMapping("/{postId}/favorite/toggle")
     public Result<Map<String, Object>> toggleFavorite(@PathVariable Integer postId, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         SharePost post = sharePostService.getById(postId);
         if (post == null) {
@@ -119,14 +114,14 @@ public class PostController {
             @RequestParam(defaultValue = "1") Long current,
             @RequestParam(defaultValue = "10") Long size,
             HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         PageResult<SharePost> result = postFavoriteService.getUserFavorites(userId, current, size);
         return Result.success(result);
     }
 
     @PostMapping("/{postId}/share")
     public Result<Void> recordShare(@PathVariable Integer postId, @RequestBody @Valid ShareRecordDTO dto, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         SharePost post = sharePostService.getById(postId);
         if (post == null) {
@@ -140,7 +135,7 @@ public class PostController {
 
     @PutMapping("/{postId}/status")
     public Result<Void> updatePostStatus(@PathVariable Integer postId, @RequestBody @Valid PostStatusDTO dto, HttpServletRequest request) {
-        Integer userId = getCurrentUserId(request);
+        Integer userId = (Integer) request.getAttribute("userId");
         
         SharePost post = sharePostService.getById(postId);
         if (post == null) {
@@ -173,7 +168,7 @@ public class PostController {
 
     @PostMapping("/credit/evaluate")
     public Result<Void> evaluateUser(@RequestBody @Valid CreditEvaluateDTO dto, HttpServletRequest request) {
-        Integer fromUserId = getCurrentUserId(request);
+        Integer fromUserId = (Integer) request.getAttribute("userId");
         
         userCreditService.updateCreditAfterMatch(dto.getUserId(), fromUserId, dto.getIsPositive());
         return Result.success();

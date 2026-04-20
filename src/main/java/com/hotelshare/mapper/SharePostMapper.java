@@ -40,6 +40,14 @@ public interface SharePostMapper extends BaseMapper<SharePost> {
             "ORDER BY p.create_time DESC")
     List<SharePost> selectByUserId(@Param("userId") Integer userId);
     
+    @Select("<script>" +
+            "SELECT p.*, u.username, u.avatar, h.hotel_name " +
+            "FROM SharePost p " +
+            "LEFT JOIN [User] u ON p.user_id = u.user_id " +
+            "LEFT JOIN Hotel h ON p.hotel_id = h.hotel_id " +
+            "WHERE p.status = 1 " +
+            "<if test='hotelId != null'> AND p.hotel_id = #{hotelId} </if>" +
+            "</script>")
     IPage<SharePost> selectPostsWithDetailPage(Page<SharePost> page, @Param("hotelId") Integer hotelId);
     
     @Update("UPDATE SharePost SET view_count = view_count + 1 WHERE post_id = #{postId}")
